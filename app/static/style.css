@@ -1,0 +1,516 @@
+/* ═══════════════════════════════════════════════════════
+   PartnerSplit — Premium Design System
+   Cinematic splash, paper-tear, dashboard micro-interactions
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Fonts ───────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --ps-bg:        #06060f;
+  --ps-surface:   #0d0d1a;
+  --ps-surface-2: #12122a;
+  --ps-border:    rgba(139, 92, 246, 0.08);
+  --ps-border-h:  rgba(139, 92, 246, 0.18);
+  --ps-purple:    #8b5cf6;
+  --ps-purple-g:  #a78bfa;
+  --ps-cyan:      #22d3ee;
+  --ps-emerald:   #34d399;
+  --ps-text:      #e2e8f0;
+  --ps-text-dim:  #64748b;
+  --ps-glow:      0 0 80px rgba(139, 92, 246, 0.12);
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--ps-bg);
+  color: var(--ps-text);
+  overflow-x: hidden;
+}
+
+code, .font-mono, pre {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* ── Brand Logo (from /static/logo.png) ──────────────── */
+.ps-logo-header {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  width: 122px;
+  text-decoration: none;
+}
+
+.ps-logo-header img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 40px;
+  width: 120px;
+  max-width: none;
+  object-fit: contain;
+  pointer-events: none;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ps-logo-header .logo-a {
+  clip-path: polygon(0 0, 26.8% 0, 26.8% 8.3%, 1.3% 100%, 0 100%);
+}
+
+.ps-logo-header .logo-b {
+  clip-path: polygon(26.8% 8.3%, 26.8% 100%, 1.3% 100%);
+}
+
+.ps-logo-header .logo-word {
+  clip-path: inset(0 0 0 26.8%);
+  filter: brightness(0) invert(1);
+}
+
+.ps-logo-header:hover .logo-a {
+  transform: translate(-1.5px, -1.5px);
+}
+
+.ps-logo-header:hover .logo-b {
+  transform: translate(1.5px, 1.5px);
+}
+
+/* ── Splash Screen & A/B Split Reveal ────────────────── */
+#ps-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: all;
+  overflow: hidden;
+}
+
+#ps-splash.hidden { display: none; }
+
+/* Animated gradient orb behind logo */
+.splash-orb {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 440px;
+  height: 440px;
+  transform: translate(-50%, -50%) scale(0.5);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(139,92,246,0.28) 0%, rgba(99,102,241,0.08) 45%, rgba(139,92,246,0) 70%);
+  filter: blur(55px);
+  opacity: 0;
+  z-index: 10002;
+  pointer-events: none;
+  animation: orbPulse 1.3s ease-out forwards;
+}
+
+@keyframes orbPulse {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.45); }
+  60%  { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  100% { opacity: 0.7; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+/* Two full-screen diagonal curtains that separate along the A/B slash */
+.split-curtain-a,
+.split-curtain-b {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: var(--ps-bg);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.split-curtain-a {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  background: radial-gradient(circle at 42% 42%, #13102b 0%, #06060f 65%);
+}
+
+.split-curtain-b {
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  background: radial-gradient(circle at 58% 58%, #0f0d24 0%, #06060f 65%);
+}
+
+/* Centered A and B halves of logo.png mounted inside their respective curtains */
+.split-badge-wrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 140px;
+  height: 146px;
+  transform: translate(-50%, -58%);
+  pointer-events: none;
+}
+
+.split-badge-wrap img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 440px;
+  height: 146px;
+  max-width: none;
+  filter: drop-shadow(0 0 28px rgba(139, 92, 246, 0.45));
+}
+
+.split-badge-a {
+  clip-path: polygon(0 0, 26.8% 0, 26.8% 8.3%, 1.3% 100%, 0 100%);
+  animation: badgeIntro 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.split-badge-b {
+  clip-path: polygon(26.8% 8.3%, 26.8% 100%, 1.3% 100%);
+  animation: badgeIntro 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes badgeIntro {
+  from { opacity: 0; transform: scale(0.86); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* Wordmark + tagline layered in center before split */
+.splash-center-text {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, calc(-50% + 78px));
+  text-align: center;
+  z-index: 10003;
+  pointer-events: none;
+  transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+}
+
+.splash-wordmark-wrap {
+  position: relative;
+  width: 240px;
+  height: 54px;
+  margin: 0 auto;
+  overflow: hidden;
+  opacity: 0;
+  animation: fadeUp 0.55s 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.splash-wordmark-wrap img {
+  position: absolute;
+  left: -88px;
+  top: 0;
+  width: 325px;
+  height: 108px;
+  max-width: none;
+  transform: translateY(-27px);
+  clip-path: inset(0 0 0 27.2%);
+  filter: brightness(0) invert(1) drop-shadow(0 0 18px rgba(167, 139, 250, 0.35));
+}
+
+.splash-tagline {
+  font-size: 0.9rem;
+  color: #94a3b8;
+  letter-spacing: 0.03em;
+  margin-top: 0.45rem;
+  opacity: 0;
+  animation: fadeUp 0.55s 0.45s ease-out forwards;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Diagonal glowing seam that cuts through the A/B slash */
+.split-diag-seam {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 150vmax;
+  height: 2.5px;
+  transform: translate(-50%, -50%) rotate(-45deg) scaleX(0);
+  background: linear-gradient(90deg, transparent 0%, #8b5cf6 25%, #ffffff 50%, #8b5cf6 75%, transparent 100%);
+  box-shadow: 0 0 26px 5px rgba(167, 139, 250, 0.9);
+  z-index: 10004;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.split-diag-seam.animate {
+  animation: diagSeamFlash 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes diagSeamFlash {
+  0%   { opacity: 1; transform: translate(-50%, -50%) rotate(-45deg) scaleX(0); }
+  45%  { opacity: 1; transform: translate(-50%, -50%) rotate(-45deg) scaleX(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(-45deg) scaleX(1.05); }
+}
+
+/* Separate A (top-left) and B (bottom-right) to open the dashboard */
+.split-curtain-a.animate {
+  animation: splitOpenA 3s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.split-curtain-b.animate {
+  animation: splitOpenB 3s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes splitOpenA {
+  0%   { transform: translate(0, 0); }
+  100% { transform: translate(-105%, -105%); }
+}
+
+@keyframes splitOpenB {
+  0%   { transform: translate(0, 0); }
+  100% { transform: translate(105%, 105%); }
+}
+
+/* ── Dashboard Cards & Surface ───────────────────────── */
+.ps-card {
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-border);
+  border-radius: 16px;
+  transition: border-color 0.3s, box-shadow 0.3s, transform 0.2s;
+}
+
+.ps-card:hover {
+  border-color: var(--ps-border-h);
+  box-shadow: var(--ps-glow);
+  transform: translateY(-2px);
+}
+
+/* Staggered entrance */
+.ps-card[data-anim] {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+.ps-card.visible {
+  animation: cardEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes cardEnter {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Metric Counter ──────────────────────────────────── */
+.metric-value {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Stat Badge ──────────────────────────────────────── */
+.ps-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border: 1px solid;
+}
+
+.ps-badge--purple {
+  color: var(--ps-purple-g);
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.2);
+}
+
+.ps-badge--green {
+  color: var(--ps-emerald);
+  background: rgba(52, 211, 153, 0.1);
+  border-color: rgba(52, 211, 153, 0.2);
+}
+
+.ps-badge--amber {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.2);
+}
+
+/* Green dot pulse for live status */
+.ps-badge--green::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ps-emerald);
+  animation: dotPulse 2s infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(1.4); }
+}
+
+/* ── Buttons ─────────────────────────────────────────── */
+.ps-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: all 0.2s;
+  cursor: pointer;
+  border: none;
+  outline: none;
+}
+
+.ps-btn--primary {
+  background: var(--ps-purple);
+  color: #fff;
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.25);
+}
+
+.ps-btn--primary:hover {
+  background: #7c3aed;
+  box-shadow: 0 0 30px rgba(139, 92, 246, 0.4);
+  transform: translateY(-1px);
+}
+
+.ps-btn--ghost {
+  background: transparent;
+  color: var(--ps-text-dim);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+}
+
+.ps-btn--ghost:hover {
+  color: var(--ps-text);
+  border-color: rgba(100, 116, 139, 0.5);
+  background: rgba(100, 116, 139, 0.06);
+}
+
+.ps-btn--emerald {
+  background: #059669;
+  color: #fff;
+  box-shadow: 0 0 20px rgba(5, 150, 105, 0.25);
+}
+
+.ps-btn--emerald:hover {
+  background: #047857;
+  box-shadow: 0 0 30px rgba(5, 150, 105, 0.4);
+}
+
+/* ── Inputs ──────────────────────────────────────────── */
+.ps-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(6, 6, 15, 0.6);
+  border: 1px solid var(--ps-border);
+  color: var(--ps-text);
+  font-size: 0.8125rem;
+  transition: border-color 0.25s, box-shadow 0.25s;
+  outline: none;
+}
+
+.ps-input:focus {
+  border-color: rgba(139, 92, 246, 0.4);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.08);
+}
+
+.ps-input::placeholder {
+  color: rgba(100, 116, 139, 0.5);
+}
+
+.ps-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+}
+
+/* ── Table ───────────────────────────────────────────── */
+.ps-table th {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ps-text-dim);
+  padding: 12px 16px 12px 0;
+  border-bottom: 1px solid var(--ps-border);
+}
+
+.ps-table td {
+  padding: 14px 16px 14px 0;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.04);
+  font-size: 0.8125rem;
+}
+
+.ps-table tbody tr {
+  transition: background 0.2s;
+}
+
+.ps-table tbody tr:hover {
+  background: rgba(139, 92, 246, 0.03);
+}
+
+/* ── Page Wrapper Noise Texture ──────────────────────── */
+.ps-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ps-page > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Flagsmith Banner ────────────────────────────────── */
+.flagsmith-stripe {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(139, 92, 246, 0.7);
+  background: linear-gradient(90deg, rgba(139,92,246,0.06) 0%, transparent 100%);
+  border-bottom: 1px solid var(--ps-border);
+}
+
+.flagsmith-stripe svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0.6;
+}
+
+/* ── Activation Rate Bar ─────────────────────────────── */
+.activation-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.15);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.activation-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ps-purple), var(--ps-emerald));
+  transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Responsive ──────────────────────────────────────── */
+@media (max-width: 768px) {
+  .splash-title { font-size: 2rem; }
+}
+
+/* ── Reduced Motion ──────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .split-curtain-a, .split-curtain-b, .split-diag-seam { display: none; }
+  #ps-splash { display: none !important; }
+}

@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block title %}PartnerSplit — Founder Dashboard{% endblock %}
+
+{% block splash %}
+<!-- Cinematic A/B Split Splash — shown once per session (~3.1s total) -->
+<div id="ps-splash">
+    <div class="splash-orb" id="splash-orb"></div>
+
+    <!-- Diagonal Curtain A (Top-Left + "A" half of logo) -->
+    <div class="split-curtain-a" id="curtain-a">
+        <div class="split-badge-wrap">
+            <img src="/static/logo.png" alt="PartnerSplit A" class="split-badge-a" />
+        </div>
+    </div>
+
+    <!-- Diagonal Curtain B (Bottom-Right + "B" half of logo) -->
+    <div class="split-curtain-b" id="curtain-b">
+        <div class="split-badge-wrap">
+            <img src="/static/logo.png" alt="PartnerSplit B" class="split-badge-b" />
+        </div>
+    </div>
+
+    <!-- Wordmark & Tagline -->
+    <div class="splash-center-text" id="splash-text">
+        <div class="splash-wordmark-wrap">
+            <img src="/static/logo.png" alt="PartnerSplit" />
+        </div>
+        <p class="splash-tagline">Turn partnerships into measurable growth.</p>
+    </div>
+
+    <!-- Diagonal glowing seam flashing along the A/B slash -->
+    <div class="split-diag-seam" id="diag-seam"></div>
+</div>
+
+<script>
+(function() {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('replay') === '1') {
+        sessionStorage.removeItem('ps_splash_seen');
+    }
+
+    var seen = sessionStorage.getItem('ps_splash_seen');
+    if (seen) {
+        document.getElementById('ps-splash').classList.add('hidden');
+        return;
+    }
+
+    // Phase 1: At 1150ms — fade out wordmark/tagline/orb, flash diagonal A/B slash
+    setTimeout(function() {
+        var txt = document.getElementById('splash-text');
+        txt.style.opacity = '0';
+        txt.style.transform = 'translate(-50%, calc(-50% + 84px))';
+        document.getElementById('splash-orb').style.transition = 'opacity 0.3s ease-out';
+        document.getElementById('splash-orb').style.opacity = '0';
+        document.getElementById('diag-seam').classList.add('animate');
+    }, 1150);
+
+    // Phase 2: At 1450ms — A (top-left) and B (bottom-right) separate diagonally over 3s to reveal dashboard
+    setTimeout(function() {
+        document.getElementById('curtain-a').classList.add('animate');
+        document.getElementById('curtain-b').classList.add('animate');
+    }, 1450);
+
+    // Phase 3: At 4550ms — remove splash overlay cleanly, mark session seen
+    setTimeout(function() {
+        document.getElementById('ps-splash').classList.add('hidden');
+        sessionStorage.setItem('ps_splash_seen', '1');
+    }, 4550);
+})();
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="ps-page">
+    <!-- Top Flagsmith Status Bar -->
+    <div class="flagsmith-stripe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>Powered by <strong style="color:var(--ps-purple-g)">Flagsmith</strong> Experimentation Engine</span>
+        <span style="margin-left:auto;display:flex;align-items:center;gap:14px">
+            <span style="opacity:0.5">flag: {{ flag_key }}</span>
+            <a href="/dashboard?replay=1" style="color:var(--ps-purple-g);opacity:0.8;text-decoration:none" title="Replay intro animation">↻ Replay Intro</a>
+        </span>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-6 py-10">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
+            <div>
+                <div class="mb-4">
+                    <a href="/dashboard" class="ps-logo-header" aria-label="PartnerSplit">
+                        <img src="/static/logo.png" alt="" class="logo-a" />
+                        <img src="/static/logo.png" alt="" class="logo-b" />
+                        <img src="/static/logo.png" alt="PartnerSplit" class="logo-word" />
+                    </a>
+                </div>
+                <h1 class="text-3xl font-extrabold tracking-tight leading-tight">
+                    Partner Activation<br/>
+                    <span style="color: var(--ps-purple-g)">& Experimentation</span>
+                </h1>
+                <p class="text-sm mt-2" style="color:var(--ps-text-dim);max-width:460px">
+                    Stop guessing which partner onboarding works. Test real product activation with Flagsmith.
+                </p>
+            </div>
+
+            <a href="https://app.flagsmith.com" target="_blank" class="ps-btn ps-btn--primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                Open Experiment Results
+            </a>
+        </div>
+
+        {% if error %}
+        <div class="mb-6 p-4 rounded-xl text-sm" style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);color:#fca5a5">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <!-- Metric Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
+            <!-- Flag Card -->
+            <div class="ps-card p-6" data-anim data-delay="0">
+                <p class="text-[0.65rem] font-semibold uppercase tracking-widest mb-3" style="color:var(--ps-text-dim)">Active Experiment Flag</p>
+                <p class="text-xl font-mono font-bold" style="color:var(--ps-purple-g)">{{ flag_key }}</p>
+                <div class="flex items-center gap-2 mt-3">
+                    <span class="inline-block w-2 h-2 rounded-full" style="background:var(--ps-text-dim)"></span>
+                    <span class="font-mono text-xs" style="color:var(--ps-text-dim)">self_serve</span>
+                    <span class="text-xs" style="color:rgba(100,116,139,0.4)">vs</span>
+                    <span class="inline-block w-2 h-2 rounded-full" style="background:var(--ps-purple)"></span>
+                    <span class="font-mono text-xs" style="color:var(--ps-purple-g)">guided_wizard</span>
+                </div>
+            </div>
+
+            <!-- Visitors Card -->
+            <div class="ps-card p-6" data-anim data-delay="80">
+                <p class="text-[0.65rem] font-semibold uppercase tracking-widest mb-3" style="color:var(--ps-text-dim)">Total Referred Visitors</p>
+                <p class="text-4xl metric-value" data-count="{{ total_clicks }}">0</p>
+                <p class="text-xs mt-2" style="color:var(--ps-text-dim)">Unique visitor IDs attributed to partners</p>
+            </div>
+
+            <!-- Activations Card -->
+            <div class="ps-card p-6" data-anim data-delay="160">
+                <p class="text-[0.65rem] font-semibold uppercase tracking-widest mb-3" style="color:var(--ps-text-dim)">Verified Activations</p>
+                <p class="text-4xl metric-value" style="color:var(--ps-emerald)" data-count="{{ total_activations }}">0</p>
+                <div class="flex items-center gap-2 mt-2">
+                    <span class="text-xs font-mono" style="color:rgba(52,211,153,0.6)">{{ conversion_event }}</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ps-emerald)"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                {% if total_clicks > 0 %}
+                <div class="activation-bar">
+                    <div class="activation-bar-fill" style="width:{{ (total_activations / total_clicks * 100) | round(1) }}%"></div>
+                </div>
+                <p class="text-[0.65rem] mt-1" style="color:var(--ps-text-dim)">{{ (total_activations / total_clicks * 100) | round(1) }}% activation rate</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Main Grid: Create Partner + Table -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Partner Creation Form -->
+            <div class="ps-card p-6 h-fit" data-anim data-delay="240">
+                <h2 class="text-base font-bold mb-1">Create Partner Link</h2>
+                <p class="text-xs mb-5" style="color:var(--ps-text-dim)">Generate a tracked referral URL for a distribution partner.</p>
+                <form action="/partners/create" method="post" class="space-y-4">
+                    <div>
+                        <label class="block text-[0.7rem] font-medium mb-1.5" style="color:var(--ps-text-dim)">Partner Name</label>
+                        <input type="text" name="name" required placeholder="e.g. Sharma & Associates" class="ps-input" />
+                    </div>
+                    <div>
+                        <label class="block text-[0.7rem] font-medium mb-1.5" style="color:var(--ps-text-dim)">URL Slug</label>
+                        <input type="text" name="slug" required placeholder="e.g. ca-sharma" class="ps-input font-mono" />
+                    </div>
+                    <div>
+                        <label class="block text-[0.7rem] font-medium mb-1.5" style="color:var(--ps-text-dim)">Partner Channel</label>
+                        <select name="channel" class="ps-input ps-select">
+                            <option value="accountant">Accountant</option>
+                            <option value="agency">Agency</option>
+                            <option value="consultant">Consultant</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="ps-btn ps-btn--primary w-full">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Generate Partner Link
+                    </button>
+                </form>
+            </div>
+
+            <!-- Partner Attribution Table -->
+            <div class="lg:col-span-2 ps-card p-6" data-anim data-delay="320">
+                <div class="flex items-center justify-between mb-5">
+                    <div>
+                        <h2 class="text-base font-bold">Partner Attribution</h2>
+                        <p class="text-xs mt-0.5" style="color:var(--ps-text-dim)">Open any referral link in Incognito to test live Flagsmith bucketing.</p>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left ps-table">
+                        <thead>
+                            <tr>
+                                <th>Partner</th>
+                                <th>Channel</th>
+                                <th>Visitors</th>
+                                <th>Activated</th>
+                                <th class="text-right">Test Link</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in partners %}
+                            <tr>
+                                <td>
+                                    <div class="font-semibold text-sm">{{ p.name }}</div>
+                                    <div class="font-mono text-[0.65rem] mt-0.5" style="color:var(--ps-text-dim)">/r/{{ p.slug }}</div>
+                                </td>
+                                <td>
+                                    <span class="ps-badge ps-badge--purple" style="font-size:0.65rem">{{ p.channel }}</span>
+                                </td>
+                                <td class="font-semibold font-mono">{{ p.clicks }}</td>
+                                <td>
+                                    <span class="font-semibold font-mono" style="color:var(--ps-emerald)">{{ p.activations }}</span>
+                                    {% if p.clicks > 0 %}
+                                    <div class="activation-bar" style="width:80px">
+                                        <div class="activation-bar-fill" style="width:{{ (p.activations / p.clicks * 100) }}%"></div>
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                <td class="text-right">
+                                    <a href="/r/{{ p.slug }}" target="_blank" class="ps-btn ps-btn--ghost" style="padding:6px 14px;font-size:0.7rem">
+                                        Visit Link
+                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Note -->
+                <div class="mt-6 p-4 rounded-xl text-xs" style="background:rgba(139,92,246,0.03);border:1px solid var(--ps-border);color:var(--ps-text-dim)">
+                    <strong style="color:var(--ps-text)">Statistical Analysis:</strong>
+                    Controlled A/B variant splits, Bayesian win probabilities, and credible intervals are calculated natively inside
+                    <strong style="color:var(--ps-purple-g)">Flagsmith Experiments</strong> — not in this dashboard.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ── Staggered Card Entrance ──
+document.addEventListener('DOMContentLoaded', function() {
+    var cards = document.querySelectorAll('[data-anim]');
+    var splashDelay = sessionStorage.getItem('ps_splash_seen') ? 100 : 3700;
+
+    cards.forEach(function(card) {
+        var delay = parseInt(card.getAttribute('data-delay') || '0');
+        setTimeout(function() {
+            card.classList.add('visible');
+        }, splashDelay + delay);
+    });
+});
+
+// ── Animated Metric Counters ──
+document.addEventListener('DOMContentLoaded', function() {
+    var counters = document.querySelectorAll('[data-count]');
+    var startDelay = sessionStorage.getItem('ps_splash_seen') ? 200 : 3900;
+
+    counters.forEach(function(el) {
+        var target = parseInt(el.getAttribute('data-count'));
+        if (target === 0) return;
+
+        setTimeout(function() {
+            var start = 0;
+            var duration = 900;
+            var startTime = null;
+
+            function step(timestamp) {
+                if (!startTime) startTime = timestamp;
+                var progress = Math.min((timestamp - startTime) / duration, 1);
+                var eased = 1 - Math.pow(1 - progress, 3);
+                el.textContent = Math.round(eased * target);
+                if (progress < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }, startDelay);
+    });
+});
+</script>
+{% endblock %}

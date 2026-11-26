@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Invoice Created — Activation Recorded{% endblock %}
+
+{% block content %}
+<div class="ps-page">
+    <!-- Flagsmith Bar -->
+    <div class="flagsmith-stripe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>Event tracked: <strong style="color:var(--ps-emerald)">{{ conversion_event }}</strong></span>
+    </div>
+
+    <div class="max-w-lg mx-auto px-6 py-16 text-center">
+        <div class="ps-card p-10">
+            <!-- Animated Check -->
+            <div class="mx-auto mb-5" style="width:64px;height:64px;border-radius:50%;background:rgba(52,211,153,0.08);border:2px solid rgba(52,211,153,0.2);display:flex;align-items:center;justify-content:center">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke-width="2.5" style="color:var(--ps-emerald);stroke:currentColor;animation:checkDraw 0.5s 0.2s ease-out both">
+                    <polyline points="20 6 9 17 4 12" style="stroke-dasharray:30;stroke-dashoffset:30;animation:dashDraw 0.5s 0.3s ease-out forwards"/>
+                </svg>
+            </div>
+
+            <h1 class="text-2xl font-extrabold tracking-tight">First Invoice Created!</h1>
+            <p class="text-sm mt-2" style="color:var(--ps-text-dim)">
+                Invoice for <strong style="color:var(--ps-text)">{{ client_name }}</strong> (₹{{ amount }}) has been generated.
+            </p>
+
+            <!-- Event Metadata -->
+            <div class="mt-8 p-5 rounded-xl text-left text-xs space-y-3" style="background:rgba(6,6,15,0.5);border:1px solid var(--ps-border)">
+                <div class="flex justify-between items-center">
+                    <span style="color:var(--ps-text-dim)">Visitor Identity</span>
+                    <span class="font-mono" style="color:var(--ps-text)">{{ visitor.visitor_id }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span style="color:var(--ps-text-dim)">Assigned Variant</span>
+                    <span class="font-mono" style="color:var(--ps-purple-g)">{{ visitor.variant }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span style="color:var(--ps-text-dim)">Attributed Partner</span>
+                    <span style="color:var(--ps-text)">{{ partner.name }}</span>
+                </div>
+                <div class="flex justify-between items-center pt-3" style="border-top:1px solid var(--ps-border)">
+                    <span style="color:var(--ps-text-dim)">Flagsmith Event</span>
+                    {% if event_sent %}
+                    <span class="ps-badge ps-badge--green" style="font-size:0.65rem;font-family:'JetBrains Mono',monospace">
+                        {{ conversion_event }} sent
+                    </span>
+                    {% elif not newly_activated %}
+                    <span class="ps-badge ps-badge--amber" style="font-size:0.65rem">Already activated (deduplicated)</span>
+                    {% else %}
+                    <span class="ps-badge ps-badge--amber" style="font-size:0.65rem">Skipped (.env key missing)</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mt-8">
+                <a href="/dashboard" class="ps-btn ps-btn--primary">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    Back to Founder Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes dashDraw {
+    to { stroke-dashoffset: 0; }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}InvoiceFlow — Self-Serve Trial{% endblock %}
+
+{% block content %}
+<div class="ps-page">
+    <!-- Flagsmith Bar -->
+    <div class="flagsmith-stripe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>Experiment Variant: <strong style="color:var(--ps-text-dim)">self_serve</strong> (Control)</span>
+        <span style="margin-left:auto;opacity:0.5;font-family:'JetBrains Mono',monospace">{{ visitor.visitor_id }}</span>
+    </div>
+
+    <div class="max-w-lg mx-auto px-6 py-14">
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <span class="text-[0.65rem] font-semibold uppercase tracking-widest" style="color:var(--ps-text-dim)">InvoiceFlow Mini-App</span>
+                <h1 class="text-2xl font-extrabold mt-1 tracking-tight">Create Your First Invoice</h1>
+            </div>
+            <span class="ps-badge" style="color:var(--ps-text-dim);background:rgba(100,116,139,0.08);border-color:rgba(100,116,139,0.15);font-size:0.65rem;font-family:'JetBrains Mono',monospace">
+                self_serve
+            </span>
+        </div>
+
+        <div class="mb-6 p-3.5 rounded-xl text-xs flex items-center justify-between" style="background:var(--ps-surface);border:1px solid var(--ps-border);color:var(--ps-text-dim)">
+            <span>Referred by <strong style="color:var(--ps-text)">{{ partner.name }}</strong></span>
+            <span class="font-mono" style="opacity:0.5">{{ visitor.visitor_id }}</span>
+        </div>
+
+        <!-- Control: Blank Self-Serve Form -->
+        <div class="ps-card p-7">
+            <p class="text-sm mb-6" style="color:var(--ps-text-dim)">
+                14-Day Self-Service Trial — Enter your invoice details below to get started.
+            </p>
+
+            <form action="/api/complete-invoice" method="post" class="space-y-5">
+                <div>
+                    <label class="block text-[0.7rem] font-medium mb-1.5" style="color:var(--ps-text-dim)">Client Name</label>
+                    <input type="text" name="client_name" required placeholder="Client company name" class="ps-input" />
+                </div>
+                <div>
+                    <label class="block text-[0.7rem] font-medium mb-1.5" style="color:var(--ps-text-dim)">Service / Item Description</label>
+                    <input type="text" name="service_desc" required placeholder="e.g. Consulting Retainer" class="ps-input" />
+                </div>
+                <div>
+                    <label class="block text-[0.7rem] font-medium mb-1.5" style="color:var(--ps-text-dim)">Invoice Amount (INR)</label>
+                    <input type="number" name="amount" required placeholder="5000" class="ps-input" />
+                </div>
+
+                <button type="submit" class="ps-btn ps-btn--ghost w-full" style="padding:12px 20px;margin-top:8px">
+                    Save & Generate Invoice
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

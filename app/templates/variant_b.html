@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}InvoiceFlow — Guided Setup Wizard{% endblock %}
+
+{% block content %}
+<div class="ps-page">
+    <!-- Flagsmith Bar -->
+    <div class="flagsmith-stripe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>Experiment Variant: <strong style="color:var(--ps-purple-g)">guided_wizard</strong> (Treatment)</span>
+        <span style="margin-left:auto;opacity:0.5;font-family:'JetBrains Mono',monospace">{{ visitor.visitor_id }}</span>
+    </div>
+
+    <div class="max-w-lg mx-auto px-6 py-14">
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <span class="text-[0.65rem] font-semibold uppercase tracking-widest" style="color:var(--ps-purple-g)">InvoiceFlow Guided Setup</span>
+                <h1 class="text-2xl font-extrabold mt-1 tracking-tight">Welcome! Let's send your first invoice</h1>
+            </div>
+            <span class="ps-badge ps-badge--purple" style="font-size:0.65rem;font-family:'JetBrains Mono',monospace">
+                guided_wizard
+            </span>
+        </div>
+
+        <div class="mb-6 p-3.5 rounded-xl text-xs flex items-center justify-between" style="background:rgba(139,92,246,0.04);border:1px solid rgba(139,92,246,0.12);color:rgba(167,139,250,0.7)">
+            <span>Special setup via <strong style="color:#fff">{{ partner.name }}</strong></span>
+            <span class="font-mono" style="opacity:0.5">{{ visitor.visitor_id }}</span>
+        </div>
+
+        <!-- Step Progress Bar -->
+        <div class="flex items-center gap-2 mb-6">
+            <div id="bar-1" class="h-1.5 flex-1 rounded-full transition-all duration-300" style="background:var(--ps-purple)"></div>
+            <div id="bar-2" class="h-1.5 flex-1 rounded-full transition-all duration-300" style="background:rgba(100,116,139,0.15)"></div>
+            <div id="bar-3" class="h-1.5 flex-1 rounded-full transition-all duration-300" style="background:rgba(100,116,139,0.15)"></div>
+        </div>
+
+        <form action="/api/complete-invoice" method="post" class="ps-card p-7">
+            <!-- Step 1 -->
+            <div id="step-1" class="space-y-5">
+                <p class="text-[0.65rem] font-semibold uppercase tracking-widest" style="color:var(--ps-purple-g)">Step 1 of 3</p>
+                <h2 class="text-lg font-bold">Who are you billing today?</h2>
+                <p class="text-xs" style="color:var(--ps-text-dim)">We've pre-configured GST-ready formatting recommended by {{ partner.name }}.</p>
+                <input type="text" id="input-client" name="client_name" required value="Sharma General Store" class="ps-input" />
+                <button type="button" onclick="goStep(2)" class="ps-btn ps-btn--primary w-full">
+                    Next: Service Details →
+                </button>
+            </div>
+
+            <!-- Step 2 -->
+            <div id="step-2" class="space-y-5 hidden">
+                <p class="text-[0.65rem] font-semibold uppercase tracking-widest" style="color:var(--ps-purple-g)">Step 2 of 3</p>
+                <h2 class="text-lg font-bold">What product or service did you deliver?</h2>
+                <div>
+                    <label class="block text-[0.7rem] font-medium mb-1.5" style="color:var(--ps-text-dim)">Service Description</label>
+                    <input type="text" id="input-service" name="service_desc" required value="Monthly Retail Inventory Supply" class="ps-input" />
+                </div>
+                <div>
+                    <label class="block text-[0.7rem] font-medium mb-1.5" style="color:var(--ps-text-dim)">Amount (INR)</label>
+                    <input type="number" id="input-amount" name="amount" required value="4500" class="ps-input" />
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="goStep(1)" class="ps-btn ps-btn--ghost" style="flex:1">← Back</button>
+                    <button type="button" onclick="goStep(3)" class="ps-btn ps-btn--primary" style="flex:2">Next: Review Invoice →</button>
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div id="step-3" class="space-y-5 hidden">
+                <p class="text-[0.65rem] font-semibold uppercase tracking-widest" style="color:var(--ps-emerald)">Step 3 of 3 — Ready!</p>
+                <h2 class="text-lg font-bold">Review & Generate Your First Invoice</h2>
+                <div class="p-5 rounded-xl text-sm space-y-3" style="background:rgba(6,6,15,0.5);border:1px solid var(--ps-border)">
+                    <div class="flex justify-between items-center">
+                        <span style="color:var(--ps-text-dim)">Client</span>
+                        <strong id="rev-client" class="text-right"></strong>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span style="color:var(--ps-text-dim)">Service</span>
+                        <strong id="rev-service" class="text-right"></strong>
+                    </div>
+                    <div class="flex justify-between items-center pt-3" style="border-top:1px solid var(--ps-border)">
+                        <span style="color:var(--ps-text-dim)">Total</span>
+                        <strong style="color:var(--ps-emerald);font-size:1.1rem">₹<span id="rev-amount"></span></strong>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="goStep(2)" class="ps-btn ps-btn--ghost" style="flex:1">← Back</button>
+                    <button type="submit" class="ps-btn ps-btn--emerald" style="flex:2">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        Complete & Send First Invoice
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function goStep(step) {
+    var purpleColor = 'var(--ps-purple)';
+    var dimColor = 'rgba(100,116,139,0.15)';
+    [1, 2, 3].forEach(function(i) {
+        document.getElementById('step-' + i).classList.toggle('hidden', i !== step);
+        document.getElementById('bar-' + i).style.background = i <= step ? purpleColor : dimColor;
+    });
+    if (step === 3) {
+        document.getElementById('rev-client').innerText = document.getElementById('input-client').value;
+        document.getElementById('rev-service').innerText = document.getElementById('input-service').value;
+        document.getElementById('rev-amount').innerText = document.getElementById('input-amount').value;
+    }
+}
+</script>
+{% endblock %}
