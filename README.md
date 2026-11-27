@@ -12,12 +12,30 @@
   <img src="https://img.shields.io/badge/Python-3.10+-3776ab?logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/FastAPI-0.115.6-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
   <img src="https://img.shields.io/badge/Flagsmith_SDK-6.7.0-6633ff?logo=data:image/svg+xml;base64,&logoColor=white" alt="Flagsmith" />
+  <img src="https://img.shields.io/badge/Render-Live_App-46E3B7?logo=render&logoColor=black" alt="Render" />
+  <img src="https://img.shields.io/badge/YouTube-Demo_Video-FF0000?logo=youtube&logoColor=white" alt="YouTube" />
   <img src="https://img.shields.io/badge/Track-01_Test_Something_Real-ff6b35" alt="Track 01" />
+</p>
+
+<p align="center">
+  <a href="https://partnersplit.onrender.com"><strong>🚀 View Live App</strong></a> &nbsp;&nbsp;•&nbsp;&nbsp;
+  <a href="https://youtu.be/OmwI84h276U"><strong>🎬 Watch YouTube Demo Video</strong></a>
 </p>
 
 ---
 
+## 🔗 Live Links & Demo
+
+- 🚀 **Live Deployed App (Render):** [https://partnersplit.onrender.com](https://partnersplit.onrender.com)
+  - **Founder Dashboard:** [https://partnersplit.onrender.com/dashboard](https://partnersplit.onrender.com/dashboard)
+  - **Sample Referral Gateway:** [https://partnersplit.onrender.com/r/accountant-raj](https://partnersplit.onrender.com/r/accountant-raj)
+- 🎬 **YouTube Demo Video:** [https://youtu.be/OmwI84h276U](https://youtu.be/OmwI84h276U)
+
+---
+
 ## Table of Contents
+
+- [Live Links & Demo](#-live-links--demo)
 
 - [The Problem](#the-problem)
 - [How Flagsmith Powers PartnerSplit](#how-flagsmith-powers-partnersplit)
