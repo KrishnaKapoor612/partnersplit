@@ -402,13 +402,24 @@ def get_flagsmith_live_experiment_results(flag_key: str) -> Optional[dict]:
             variants_data = metric.get("variants", {})
             inference_data = metric.get("inference", {})
 
-            # Parse variant counts and sum
+            # Map technical Flagsmith variant keys (e.g. 'Variant_1' or 'control') to human names
+            mv_map = {}
+            for opt in target_exp.get("feature", {}).get("multivariate_options", []):
+                key = opt.get("key")
+                sval = opt.get("string_value")
+                if key and sval:
+                    mv_map[key] = sval
+            init_val = target_exp.get("feature", {}).get("initial_value") or "Control"
+            mv_map["control"] = init_val
+
+            # Parse variant counts and sum with mapped human names
             variants_summary = {}
             for vname, vstats in variants_data.items():
+                display_name = mv_map.get(vname, vname)
                 n = vstats.get("n", 0)
                 conversions = int(vstats.get("sum", 0))
                 rate = (conversions / n * 100) if n > 0 else 0.0
-                variants_summary[vname] = {
+                variants_summary[display_name] = {
                     "exposures": n,
                     "conversions": conversions,
                     "rate": round(rate, 1),
@@ -426,16 +437,19 @@ def get_flagsmith_live_experiment_results(flag_key: str) -> Optional[dict]:
                     if inf.get("chance_to_win") is not None:
                         confidence_val = round(inf["chance_to_win"] * 100, 1)
                         if confidence_val >= 90.0:
-                            winning_name = vname
+                            winning_name = mv_map.get(vname, vname)
 
             # Calculate total enrolled in Flagsmith Cloud
             total_enrolled = sum(v["exposures"] for v in variants_summary.values())
             is_collecting_data = (lift_val is None or confidence_val is None)
+            exp_status = target_exp.get("status", "running")
 
             return {
                 "experiment_id": exp_id,
                 "experiment_name": target_exp.get("name", "Flagsmith Experiment"),
-                "status": target_exp.get("status", "running"),
+                "status": exp_status,
+                "is_completed": (exp_status == "completed"),
+                "ended_at": target_exp.get("ended_at"),
                 "as_of": data.get("as_of"),
                 "variants": variants_summary,
                 "total_enrolled": total_enrolled,
