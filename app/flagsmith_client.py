@@ -242,9 +242,19 @@ def get_onboarding_variant(
                 value = flags.get_feature_value(DEFAULT_FLAG_KEY)
 
         # If Flagsmith's 50/50 engine assigns treatment -> map to Option B
-        if str(value).lower() in ("guided_wizard", "variant_b", default_b.lower()):
-            return default_b
-        return default_a
+        is_opt_b = str(value).lower() in ("guided_wizard", "variant_b", default_b.lower())
+        chosen_variant = default_b if is_opt_b else default_a
+
+        # Reliably track experiment exposure with technical variant key ('control' or 'Variant_1')
+        exp_id = flag.experiment.id if (flag and hasattr(flag, "experiment") and flag.experiment) else None
+        track_exposure(
+            feature_name=flag_to_check,
+            visitor_id=visitor_id,
+            value="Variant_1" if is_opt_b else "control",
+            traits=traits,
+            experiment_id=exp_id,
+        )
+        return chosen_variant
     except Exception as exc:
         print(f"[Flagsmith] Error evaluating flag for {visitor_id}: {exc}")
         return default_a
@@ -264,8 +274,8 @@ def track_milestone(visitor_id: str, milestone_event: str, flush: bool = True) -
                 identifier=visitor_id,
             )
             # 2. Flush to Flagsmith immediately if requested
-            if flush and hasattr(client, "flush_events"):
-                client.flush_events()
+            if flush:
+                flush_all_events()
             return True
         return False
     except Exception as exc:
@@ -276,23 +286,34 @@ def track_milestone(visitor_id: str, milestone_event: str, flush: bool = True) -
 def flush_all_events() -> None:
     """Flush all queued events to Flagsmith Cloud in one batch network call."""
     client = get_flagsmith_client()
-    if client and hasattr(client, "flush_events"):
+    if client:
         try:
-            client.flush_events()
+            if hasattr(client, "_event_processor") and client._event_processor:
+                client._event_processor.flush()
+            elif hasattr(client, "flush_events"):
+                client.flush_events()
         except Exception as e:
             print(f"[Flagsmith] Error flushing events: {e}")
 
 
-def track_exposure(feature_name: str, visitor_id: str, value: str, traits: Optional[dict] = None) -> bool:
+def track_exposure(
+    feature_name: str,
+    visitor_id: str,
+    value: str,
+    traits: Optional[dict] = None,
+    experiment_id: Optional[int] = None,
+) -> bool:
     """Queue an exposure event in Flagsmith SDK batch queue for an enrolled visitor."""
     client = get_flagsmith_client()
     if client and hasattr(client, "track_exposure_event"):
         try:
+            metadata = {"experiment_id": experiment_id} if experiment_id else None
             client.track_exposure_event(
                 feature_name=feature_name,
                 identifier=visitor_id,
                 value=value,
                 traits=traits or {},
+                metadata=metadata,
             )
             return True
         except Exception as exc:

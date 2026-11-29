@@ -456,6 +456,15 @@ def simulate_cohort(
     opt_a = campaign.get("option_a_name", "self_serve")
     opt_b = campaign.get("option_b_name", "guided_wizard")
     milestone_event = campaign.get("milestone_name", DEFAULT_CONVERSION_EVENT)
+    flag_key = campaign.get("flag_key", DEFAULT_FLAG_KEY)
+
+    # Map flag keys to their respective Flagsmith Cloud Experiment IDs
+    flag_exp_map = {
+        "onboarding_flow": 464,
+        "fittrack_onboarding": 3095,
+        "glowbeauty_onboarding": 3091,
+    }
+    exp_id = flag_exp_map.get(flag_key)
 
     for i in range(count):
         vid = f"sim_{uuid.uuid4().hex[:10]}"
@@ -475,12 +484,16 @@ def simulate_cohort(
             "activated": activated,
         })
 
-        # 1. Queue exposure event in Flagsmith SDK batch queue (enrolling visitor in the experiment)
+        # 1. Queue exposure event in Flagsmith SDK batch queue
+        # Uses technical variant key ('control' / 'Variant_1') and experiment_id so Flagsmith's
+        # internal Bayesian analysis model and Web UI table populate the data.
+        exp_variant_key = "Variant_1" if is_opt_b else "control"
         track_exposure(
-            feature_name=campaign.get("flag_key", DEFAULT_FLAG_KEY),
+            feature_name=flag_key,
             visitor_id=vid,
-            value=variant,
+            value=exp_variant_key,
             traits={"partner_slug": p["slug"], "partner_channel": p["channel"]},
+            experiment_id=exp_id,
         )
 
         if activated:
