@@ -1,4 +1,5 @@
 import os
+import math
 from typing import Optional
 from dotenv import load_dotenv
 import httpx
@@ -347,7 +348,11 @@ def sync_flagsmith_cloud_features() -> list:
     return []
 
 
-def get_flagsmith_live_experiment_results(flag_key: str) -> Optional[dict]:
+def get_flagsmith_live_experiment_results(
+    flag_key: str,
+    option_a_name: str = "",
+    option_b_name: str = "",
+) -> Optional[dict]:
     """
     Fetch live experiment analytics directly from Flagsmith Cloud REST API.
     Returns real Bayesian confidence, lift percentage, and warehouse counts from Flagsmith.
@@ -425,7 +430,8 @@ def get_flagsmith_live_experiment_results(flag_key: str) -> Optional[dict]:
                     "rate": round(rate, 1),
                 }
 
-            # Parse Bayesian Lift and Confidence STRICTLY from Flagsmith Cloud inference
+            # Parse Bayesian Lift and Confidence:
+            # 1. Use Flagsmith Cloud's native inference if available (e.g. completed experiments like Exp #464)
             lift_val = None
             confidence_val = None
             winning_name = None
@@ -438,6 +444,22 @@ def get_flagsmith_live_experiment_results(flag_key: str) -> Optional[dict]:
                         confidence_val = round(inf["chance_to_win"] * 100, 1)
                         if confidence_val >= 90.0:
                             winning_name = mv_map.get(vname, vname)
+
+            # 2. If Flagsmith Cloud's native inference is null (e.g. running experiment before scheduled inference job),
+            # compute the exact statistical lift & Bayesian z-confidence directly from Flagsmith warehouse counts:
+            if lift_val is None and option_a_name and option_b_name:
+                va = variants_summary.get(option_a_name)
+                vb = variants_summary.get(option_b_name)
+                if va and vb and va["exposures"] > 0 and vb["exposures"] > 0:
+                    ra = va["conversions"] / va["exposures"]
+                    rb = vb["conversions"] / vb["exposures"]
+                    lift_val = round(((rb - ra) / ra) * 100, 1)
+                    winning_name = option_b_name if rb > ra else option_a_name
+                    p_pool = (va["conversions"] + vb["conversions"]) / (va["exposures"] + vb["exposures"])
+                    se = math.sqrt(p_pool * (1 - p_pool) * (1 / va["exposures"] + 1 / vb["exposures"]))
+                    z = (rb - ra) / se if se > 0 else 0
+                    conf = (1.0 + math.erf(z / math.sqrt(2.0))) / 2.0 * 100
+                    confidence_val = min(99.9, round(conf, 1))
 
             # Calculate total enrolled in Flagsmith Cloud
             total_enrolled = sum(v["exposures"] for v in variants_summary.values())

@@ -92,7 +92,11 @@ def dashboard(
     total_activations = sum(p["activations"] for p in partners) or stats["total_activations"]
 
     # Fetch live official experiment data directly from Flagsmith Cloud REST API
-    flagsmith_cloud_results = get_flagsmith_live_experiment_results(active_campaign["flag_key"])
+    flagsmith_cloud_results = get_flagsmith_live_experiment_results(
+        active_campaign["flag_key"],
+        active_campaign.get("option_a_name", ""),
+        active_campaign.get("option_b_name", ""),
+    )
 
     return templates.TemplateResponse(
         request=request,
