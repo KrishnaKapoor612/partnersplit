@@ -29,6 +29,7 @@ from app.flagsmith_client import (
     DEFAULT_FLAG_KEY,
     create_flagsmith_experiment,
     flush_all_events,
+    get_flagsmith_live_experiment_results,
     get_onboarding_variant,
     is_flagsmith_configured,
     sync_flagsmith_cloud_features,
@@ -90,6 +91,9 @@ def dashboard(
     total_clicks = sum(p["clicks"] for p in partners) or stats["total_visitors"]
     total_activations = sum(p["activations"] for p in partners) or stats["total_activations"]
 
+    # Fetch live official experiment data directly from Flagsmith Cloud REST API
+    flagsmith_cloud_results = get_flagsmith_live_experiment_results(active_campaign["flag_key"])
+
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
@@ -101,6 +105,7 @@ def dashboard(
             "total_clicks": total_clicks,
             "total_activations": total_activations,
             "flagsmith_ok": is_flagsmith_configured(),
+            "flagsmith_cloud_results": flagsmith_cloud_results,
             "flag_key": active_campaign["flag_key"],
             "conversion_event": active_campaign["milestone_name"],
             "error": error,

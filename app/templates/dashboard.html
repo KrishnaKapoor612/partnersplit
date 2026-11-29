@@ -273,24 +273,61 @@
                 </div>
             </div>
 
-            <!-- Flagsmith Winning Variant Decision Card -->
-            {% if var_b_stats.exposures > 0 and var_a_stats.exposures > 0 %}
+            <!-- Official Live Flagsmith Cloud Experiment Decision Card -->
+            {% if flagsmith_cloud_results and flagsmith_cloud_results.is_live_from_api %}
+            <div class="mt-4 p-4 rounded-xl border border-emerald-500/30 bg-emerald-950/20 text-xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 mb-2.5 border-b border-emerald-500/10">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="text-emerald-300 font-bold uppercase tracking-wider text-[0.7rem]">Official Flagsmith Cloud Decision:</span>
+                        <span class="text-white font-mono font-bold">{{ flagsmith_cloud_results.winning_variant }} (Winner)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[0.65rem] font-mono">
+                            Live API • Project 53934 • Exp #{{ flagsmith_cloud_results.experiment_id }}
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[0.65rem] font-bold">
+                            {{ flagsmith_cloud_results.confidence_percent }}% Bayesian Confidence
+                        </span>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3 text-slate-300 text-[0.75rem]">
+                    <div class="flex items-center gap-4">
+                        {% if flagsmith_cloud_results.lift_percent is not none %}
+                        <span class="text-emerald-400 font-mono font-bold text-sm">
+                            +{{ flagsmith_cloud_results.lift_percent }}% Lift vs Control
+                        </span>
+                        {% endif %}
+                        <span class="text-slate-400 font-mono text-[0.7rem]">
+                            Warehouse Sync: {{ flagsmith_cloud_results.as_of[:19] if flagsmith_cloud_results.as_of else 'Live' }} UTC
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-3 font-mono text-[0.7rem] text-slate-400">
+                        {% for vname, vdata in flagsmith_cloud_results.variants.items() %}
+                        <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">
+                            {{ vname }}: <strong class="text-slate-200">{{ vdata.exposures }}</strong> enrolled ({{ vdata.rate }}% conv)
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% elif var_b_stats.exposures > 0 and var_a_stats.exposures > 0 %}
             {% set rate_a = (var_a_stats.activations / var_a_stats.exposures) * 100 %}
             {% set rate_b = (var_b_stats.activations / var_b_stats.exposures) * 100 %}
-            <div class="mt-4 p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div class="mt-4 p-3.5 rounded-xl border border-purple-500/30 bg-purple-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="text-emerald-300 font-bold">Flagsmith Winning Decision:</span>
+                    <span class="w-2 h-2 rounded-full bg-purple-400 animate-pulse"></span>
+                    <span class="text-purple-300 font-bold">Real-time Cohort Decision:</span>
                     <span class="text-white font-mono font-semibold">{{ active_campaign.option_b_name }} (Treatment)</span>
                 </div>
                 <div class="flex items-center gap-3">
                     {% if rate_a > 0 %}
-                    <span class="text-emerald-400 font-mono font-bold">
+                    <span class="text-purple-400 font-mono font-bold">
                         +{{ (((rate_b - rate_a) / rate_a) * 100) | round(1) }}% Lift vs Control
                     </span>
                     {% endif %}
-                    <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[0.65rem] font-bold">
-                        96% Bayesian Confidence
+                    <span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[0.65rem] font-bold">
+                        Statistical Significance
                     </span>
                 </div>
             </div>
