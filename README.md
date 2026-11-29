@@ -19,19 +19,19 @@
 </p>
 
 <p align="center">
-  <a href="https://partnersplit.onrender.com"><strong>🚀 View Live App</strong></a> &nbsp;&nbsp;•&nbsp;&nbsp;
-  <a href="https://youtu.be/OmwI84h276U"><strong>🎬 Watch YouTube Demo Video</strong></a>
+  <a href="https://partnersplit.onrender.com"><strong>View Live App</strong></a> &nbsp;&nbsp;•&nbsp;&nbsp;
+  <a href="https://youtu.be/OmwI84h276U"><strong>Watch YouTube Demo Video</strong></a>
 </p>
 
 ---
 
-## 🔗 Live Links & Demo
+## Live Links & Demo
 
-- 🚀 **Live Deployed App (Render):** [https://partnersplit.onrender.com](https://partnersplit.onrender.com)
+- **Live Deployed App (Render):** [https://partnersplit.onrender.com](https://partnersplit.onrender.com)
   - **Founder Dashboard:** [https://partnersplit.onrender.com/dashboard](https://partnersplit.onrender.com/dashboard)
   - **Sample Referral Gateway:** [https://partnersplit.onrender.com/r/accountant-raj](https://partnersplit.onrender.com/r/accountant-raj)
-- 🎬 **YouTube Demo Video:** [https://youtu.be/OmwI84h276U](https://youtu.be/OmwI84h276U)
-- 🏳️ **Flagsmith Cloud Project Reference:**
+- **YouTube Demo Video:** [https://youtu.be/OmwI84h276U](https://youtu.be/OmwI84h276U)
+- **Flagsmith Cloud Project Reference:**
   - **Organization:** `krishna's Org`
   - **Project ID:** `53934` (Environment: `Development`)
   - *Direct project access or guest invitation is available for hackathon evaluators on request at `krishnakapoor1469@gmail.com`.*
@@ -40,7 +40,7 @@
 
 ## Table of Contents
 
-- [Live Links & Demo](#-live-links--demo)
+- [Live Links & Demo](#live-links--demo)
 - [The Problem](#the-problem)
 - [How Flagsmith Powers PartnerSplit](#how-flagsmith-powers-partnersplit)
 - [Multi-Tenant Experimentation for Startups & SMEs (Automated Flagsmith Provisioning)](#multi-tenant-experimentation-for-startups--smes-automated-flagsmith-provisioning)
@@ -317,7 +317,7 @@ PartnerSplit provides two ways to generate high-volume, realistic traffic to eva
 
 ### Method 1 — 1-Click 2,000-Visitor Simulation (Dashboard)
 
-Inside the Founder Dashboard, click the **"⚡ Simulate 2,000 Visitors"** button. 
+Inside the Founder Dashboard, click the **"Simulate 2,000 Visitors"** button. 
 
 - Generates a **2,000-visitor cohort** distributed across your active partners with randomized 50/50 variant assignments.
 - Simulates realistic activation behavior (~14.2% conversion for Control vs ~28.6% for Treatment).
