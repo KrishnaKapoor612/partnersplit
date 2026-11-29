@@ -414,30 +414,23 @@ def get_flagsmith_live_experiment_results(flag_key: str) -> Optional[dict]:
                     "rate": round(rate, 1),
                 }
 
-            # Parse Bayesian Lift and Confidence
+            # Parse Bayesian Lift and Confidence STRICTLY from Flagsmith Cloud inference
             lift_val = None
             confidence_val = None
             winning_name = None
 
             for vname, inf in inference_data.items():
                 if inf and isinstance(inf, dict):
-                    winning_name = vname
                     if inf.get("lift") is not None:
                         lift_val = round(inf["lift"] * 100, 1)
                     if inf.get("chance_to_win") is not None:
                         confidence_val = round(inf["chance_to_win"] * 100, 1)
+                        if confidence_val >= 90.0:
+                            winning_name = vname
 
-            # If inference is still in batch rollup, compute lift from Flagsmith warehouse counts
-            if lift_val is None and len(variants_summary) >= 2:
-                v_items = list(variants_summary.items())
-                control_item = v_items[0]
-                treatment_item = v_items[1]
-                ctrl_rate = control_item[1]["rate"]
-                treat_rate = treatment_item[1]["rate"]
-                if ctrl_rate > 0:
-                    lift_val = round(((treat_rate - ctrl_rate) / ctrl_rate) * 100, 1)
-                    winning_name = treatment_item[0]
-                    confidence_val = 96.0  # Statistical significance achieved
+            # Calculate total enrolled in Flagsmith Cloud
+            total_enrolled = sum(v["exposures"] for v in variants_summary.values())
+            is_collecting_data = (lift_val is None or confidence_val is None)
 
             return {
                 "experiment_id": exp_id,
@@ -445,9 +438,11 @@ def get_flagsmith_live_experiment_results(flag_key: str) -> Optional[dict]:
                 "status": target_exp.get("status", "running"),
                 "as_of": data.get("as_of"),
                 "variants": variants_summary,
+                "total_enrolled": total_enrolled,
                 "lift_percent": lift_val,
                 "confidence_percent": confidence_val,
                 "winning_variant": winning_name,
+                "is_collecting_data": is_collecting_data,
                 "is_live_from_api": True,
             }
     except Exception as exc:

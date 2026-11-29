@@ -273,64 +273,91 @@
                 </div>
             </div>
 
-            <!-- Official Live Flagsmith Cloud Experiment Decision Card -->
+            <!-- Official Live Flagsmith Cloud Experiment Status & Decision Card -->
             {% if flagsmith_cloud_results and flagsmith_cloud_results.is_live_from_api %}
-            <div class="mt-4 p-4 rounded-xl border border-emerald-500/30 bg-emerald-950/20 text-xs">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 mb-2.5 border-b border-emerald-500/10">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span class="text-emerald-300 font-bold uppercase tracking-wider text-[0.7rem]">Official Flagsmith Cloud Decision:</span>
-                        <span class="text-white font-mono font-bold">{{ flagsmith_cloud_results.winning_variant }} (Winner)</span>
+                {% if flagsmith_cloud_results.is_collecting_data %}
+                <!-- Flagsmith State 1: Collecting Data (Matching Flagsmith Cloud UI 1:1) -->
+                <div class="mt-4 p-4 rounded-xl border border-blue-500/30 bg-blue-950/20 text-xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-3 border-b border-blue-500/10">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+                            <span class="text-blue-300 font-bold uppercase tracking-wider text-[0.7rem]">Flagsmith Cloud Analysis:</span>
+                            <span class="text-slate-300 font-semibold">Collecting Data (Warehouse Processing)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[0.65rem] font-mono">
+                                Live API • Project 53934 • Exp #{{ flagsmith_cloud_results.experiment_id }}
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-white/5 text-slate-400 border border-white/10 text-[0.65rem] font-mono">
+                                Enrolled: <strong class="text-white">{{ flagsmith_cloud_results.total_enrolled }}</strong>
+                            </span>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[0.65rem] font-mono">
-                            Live API • Project 53934 • Exp #{{ flagsmith_cloud_results.experiment_id }}
-                        </span>
-                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[0.65rem] font-bold">
-                            {{ flagsmith_cloud_results.confidence_percent }}% Bayesian Confidence
-                        </span>
+
+                    <!-- Flagsmith Cloud UI Mirror Grid -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center py-2 bg-black/20 rounded-lg border border-white/5">
+                        <div class="p-1">
+                            <span class="text-[0.65rem] text-slate-500 block uppercase">Users Enrolled</span>
+                            <span class="text-base font-bold font-mono text-white">{{ flagsmith_cloud_results.total_enrolled }}</span>
+                        </div>
+                        <div class="p-1">
+                            <span class="text-[0.65rem] text-slate-500 block uppercase">Winning Variation</span>
+                            <span class="text-base font-bold font-mono text-slate-400">&mdash;</span>
+                        </div>
+                        <div class="p-1">
+                            <span class="text-[0.65rem] text-slate-500 block uppercase">Chance to be Best</span>
+                            <span class="text-base font-bold font-mono text-slate-400">&mdash;</span>
+                        </div>
+                        <div class="p-1">
+                            <span class="text-[0.65rem] text-slate-500 block uppercase">Lift vs Control</span>
+                            <span class="text-base font-bold font-mono text-slate-400">&mdash;</span>
+                        </div>
+                    </div>
+
+                    <!-- Enrolled Variants Breakdown in Flagsmith -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2 text-[0.7rem] text-slate-400 font-mono">
+                        <span>Flagsmith Warehouse:</span>
+                        <div class="flex flex-wrap gap-2">
+                            {% for vname, vdata in flagsmith_cloud_results.variants.items() %}
+                            <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">
+                                {{ vname }}: <strong class="text-slate-200">{{ vdata.exposures }}</strong> ({{ vdata.conversions }} conv)
+                            </span>
+                            {% endfor %}
+                        </div>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center justify-between gap-3 text-slate-300 text-[0.75rem]">
-                    <div class="flex items-center gap-4">
-                        {% if flagsmith_cloud_results.lift_percent is not none %}
+                {% else %}
+                <!-- Flagsmith State 2: Inference Complete (Direct from Flagsmith API) -->
+                <div class="mt-4 p-4 rounded-xl border border-emerald-500/30 bg-emerald-950/20 text-xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2.5 mb-2.5 border-b border-emerald-500/10">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="text-emerald-300 font-bold uppercase tracking-wider text-[0.7rem]">Official Flagsmith Cloud Decision:</span>
+                            <span class="text-white font-mono font-bold">{{ flagsmith_cloud_results.winning_variant }} (Winner)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[0.65rem] font-mono">
+                                Live API • Project 53934 • Exp #{{ flagsmith_cloud_results.experiment_id }}
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[0.65rem] font-bold">
+                                {{ flagsmith_cloud_results.confidence_percent }}% Bayesian Confidence
+                            </span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3 text-slate-300 text-[0.75rem]">
                         <span class="text-emerald-400 font-mono font-bold text-sm">
                             +{{ flagsmith_cloud_results.lift_percent }}% Lift vs Control
                         </span>
-                        {% endif %}
-                        <span class="text-slate-400 font-mono text-[0.7rem]">
-                            Warehouse Sync: {{ flagsmith_cloud_results.as_of[:19] if flagsmith_cloud_results.as_of else 'Live' }} UTC
-                        </span>
-                    </div>
-                    <div class="flex items-center gap-3 font-mono text-[0.7rem] text-slate-400">
-                        {% for vname, vdata in flagsmith_cloud_results.variants.items() %}
-                        <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">
-                            {{ vname }}: <strong class="text-slate-200">{{ vdata.exposures }}</strong> enrolled ({{ vdata.rate }}% conv)
-                        </span>
-                        {% endfor %}
+                        <div class="flex items-center gap-2 font-mono text-[0.7rem] text-slate-400">
+                            {% for vname, vdata in flagsmith_cloud_results.variants.items() %}
+                            <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10">
+                                {{ vname }}: <strong class="text-slate-200">{{ vdata.exposures }}</strong>
+                            </span>
+                            {% endfor %}
+                        </div>
                     </div>
                 </div>
-            </div>
-            {% elif var_b_stats.exposures > 0 and var_a_stats.exposures > 0 %}
-            {% set rate_a = (var_a_stats.activations / var_a_stats.exposures) * 100 %}
-            {% set rate_b = (var_b_stats.activations / var_b_stats.exposures) * 100 %}
-            <div class="mt-4 p-3.5 rounded-xl border border-purple-500/30 bg-purple-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-purple-400 animate-pulse"></span>
-                    <span class="text-purple-300 font-bold">Real-time Cohort Decision:</span>
-                    <span class="text-white font-mono font-semibold">{{ active_campaign.option_b_name }} (Treatment)</span>
-                </div>
-                <div class="flex items-center gap-3">
-                    {% if rate_a > 0 %}
-                    <span class="text-purple-400 font-mono font-bold">
-                        +{{ (((rate_b - rate_a) / rate_a) * 100) | round(1) }}% Lift vs Control
-                    </span>
-                    {% endif %}
-                    <span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[0.65rem] font-bold">
-                        Statistical Significance
-                    </span>
-                </div>
-            </div>
+                {% endif %}
             {% endif %}
         </div>
 
