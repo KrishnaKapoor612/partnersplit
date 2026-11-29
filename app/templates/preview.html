@@ -1,98 +1,398 @@
 {% extends "base.html" %}
-{% block title %}{{ campaign.name }} — Onboarding Preview{% endblock %}
+{% block title %}{{ campaign.name }} — Onboarding Simulation{% endblock %}
 
 {% block content %}
 <div class="ps-page flex flex-col justify-between" style="min-height: 100vh;">
-    <!-- Top Flagsmith Status Stripe -->
-    <div class="flagsmith-stripe">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-        <span>Flagsmith Experiment: <strong style="color:var(--ps-purple-g)">{{ campaign.flag_key }}</strong></span>
-        <span style="margin-left:auto;opacity:0.7">Assigned Variant: <strong class="font-mono text-white">{{ variant }}</strong></span>
-    </div>
-
-    <div class="max-w-2xl mx-auto px-6 py-12 w-full">
-        <div class="text-center mb-8">
-            <span class="ps-badge mb-3" style="background:rgba(168,85,247,0.15);color:var(--ps-purple-g);border:1px solid rgba(168,85,247,0.3)">
-                Live Flagsmith Test Simulation
-            </span>
-            <h1 class="text-3xl font-extrabold tracking-tight mt-2">{{ campaign.name }}</h1>
-            <p class="text-sm mt-1" style="color:var(--ps-text-dim)">
-                Referred via <strong>{{ partner.name }}</strong> (Channel: {{ partner.channel }})
-            </p>
+    <!-- Top Flagsmith Status & Variant Switcher Stripe -->
+    <div class="flagsmith-stripe flex items-center justify-between px-4 py-2 text-xs border-b border-purple-500/20" style="background: rgba(13, 13, 26, 0.95); backdrop-filter: blur(8px);">
+        <div class="flex items-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="text-purple-400"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span class="text-slate-400">Flagsmith Experiment:</span>
+            <strong class="font-mono text-purple-300">{{ campaign.flag_key }}</strong>
         </div>
 
-        <!-- Experience Card -->
-        <div class="ps-card p-8 mb-6" style="border: 1px solid rgba(168,85,247,0.25); background: linear-gradient(180deg, rgba(30,27,75,0.4) 0%, rgba(15,23,42,0.6) 100%);">
-            <div class="flex items-center justify-between pb-4 mb-6 border-b border-white/10">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider" style="color:var(--ps-text-dim)">Evaluated Variant</p>
-                    <p class="text-xl font-bold font-mono text-white mt-1">{{ variant }}</p>
-                </div>
-                <div class="text-right">
-                    <p class="text-xs font-semibold uppercase tracking-wider" style="color:var(--ps-text-dim)">Target Milestone</p>
-                    <p class="text-sm font-mono mt-1" style="color:var(--ps-emerald)">{{ campaign.milestone_name }}</p>
-                </div>
-            </div>
-
-            <!-- Mock UI based on assigned variant -->
-            {% if variant == campaign.option_b_name %}
-            <div class="p-5 rounded-xl mb-6" style="background: rgba(168,85,247,0.08); border: 1px dashed rgba(168,85,247,0.3);">
-                <div class="flex items-center gap-2 mb-2 text-xs font-semibold" style="color:var(--ps-purple-g)">
-                    <span class="w-2 h-2 rounded-full bg-purple-400"></span>
-                    TREATMENT EXPERIENCE ({{ campaign.option_b_name }})
-                </div>
-                <p class="text-sm text-slate-300">
-                    Smart guided onboarding with pre-configured defaults tailored for <strong>{{ partner.name }}</strong> visitors.
-                </p>
-            </div>
-            {% else %}
-            <div class="p-5 rounded-xl mb-6" style="background: rgba(100,116,139,0.08); border: 1px dashed rgba(100,116,139,0.3);">
-                <div class="flex items-center gap-2 mb-2 text-xs font-semibold text-slate-400">
-                    <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-                    CONTROL EXPERIENCE ({{ campaign.option_a_name }})
-                </div>
-                <p class="text-sm text-slate-300">
-                    Standard self-serve flow requiring manual setup without customized defaults.
-                </p>
-            </div>
-            {% endif %}
-
-            <!-- Interactive Conversion Trigger -->
-            <div id="trigger-area">
-                <p class="text-xs mb-3 text-center" style="color:var(--ps-text-dim)">
-                    Click below to trigger the verified milestone event in Flagsmith:
-                </p>
-                <button type="button" id="complete-btn" class="ps-btn ps-btn--primary w-full py-4 text-base font-bold flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border:none; box-shadow: 0 0 24px rgba(16,185,129,0.3)">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                    Trigger Milestone: {{ campaign.milestone_name }}
-                </button>
-            </div>
-
-            <div id="success-area" class="hidden text-center py-4">
-                <div class="w-12 h-12 rounded-full mx-auto flex items-center justify-center mb-3" style="background:rgba(52,211,153,0.15); border:1px solid rgba(52,211,153,0.4)">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                </div>
-                <h3 class="text-lg font-bold text-white">Event Sent to Flagsmith!</h3>
-                <p class="text-xs text-slate-400 mt-1 font-mono">Event: {{ campaign.milestone_name }} | Visitor: {{ visitor.visitor_id }}</p>
-                <a href="/dashboard?campaign={{ campaign.slug }}" class="ps-btn ps-btn--secondary mt-5 inline-block">
-                    ← Return to Dashboard
+        <div class="flex items-center gap-2">
+            <span class="text-slate-400 hidden sm:inline">Active Variant:</span>
+            <span class="px-2 py-0.5 rounded font-mono font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30">
+                {{ variant }}
+            </span>
+            <!-- Variant Switcher Buttons -->
+            <div class="flex items-center ml-3 rounded-lg p-0.5 border border-white/10 bg-black/40">
+                <a href="/preview?campaign={{ campaign.slug }}&variant={{ campaign.option_a_name | urlencode }}" 
+                   class="px-2.5 py-1 rounded-md text-[0.65rem] font-semibold transition {% if variant == campaign.option_a_name %}bg-purple-600 text-white shadow{% else %}text-slate-400 hover:text-white{% endif %}">
+                    Control ({{ campaign.option_a_name }})
+                </a>
+                <a href="/preview?campaign={{ campaign.slug }}&variant={{ campaign.option_b_name | urlencode }}" 
+                   class="px-2.5 py-1 rounded-md text-[0.65rem] font-semibold transition {% if variant == campaign.option_b_name %}bg-purple-600 text-white shadow{% else %}text-slate-400 hover:text-white{% endif %}">
+                    Treatment ({{ campaign.option_b_name }})
                 </a>
             </div>
         </div>
+    </div>
+
+    <div class="max-w-3xl mx-auto px-4 py-10 w-full">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold mb-3 border border-purple-500/30 bg-purple-500/10 text-purple-300">
+                <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span>
+                Live Multi-Tenant Flagsmith Simulation
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">{{ campaign.name }}</h1>
+            <p class="text-sm mt-2 text-slate-400">
+                Referred via <strong class="text-white">{{ partner.name }}</strong> 
+                <span class="ml-1 px-2 py-0.5 rounded text-xs bg-purple-500/20 text-purple-300 border border-purple-500/30 font-mono">{{ partner.channel }}</span>
+            </p>
+        </div>
+
+        <!-- Experience Container -->
+        <div class="ps-card p-6 sm:p-8 mb-6 border border-white/10" style="background: linear-gradient(180deg, rgba(22,17,45,0.7) 0%, rgba(10,10,22,0.85) 100%); box-shadow: 0 20px 50px rgba(0,0,0,0.5);">
+            
+            <!-- Metadata Sub-bar -->
+            <div class="flex items-center justify-between pb-4 mb-6 border-b border-white/10">
+                <div>
+                    <span class="text-[0.65rem] font-bold uppercase tracking-wider text-slate-400">Assigned Flow</span>
+                    <p class="text-base sm:text-lg font-bold font-mono text-white mt-0.5">{{ variant }}</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-[0.65rem] font-bold uppercase tracking-wider text-slate-400">Conversion Milestone</span>
+                    <p class="text-sm font-mono text-emerald-400 mt-0.5"><code>{{ campaign.milestone_name }}</code></p>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 1. FITTRACK PRO SAAS EXPERIENCE            -->
+            <!-- ========================================== -->
+            {% if campaign.slug == 'fittrack' %}
+                {% if variant == campaign.option_b_name or 'Calculator' in variant or 'Wizard' in variant %}
+                <!-- FitTrack Treatment (Interactive Calorie Calculator) -->
+                <div id="interactive-form" class="space-y-6">
+                    <div class="p-3.5 rounded-xl border border-purple-500/30 bg-purple-500/10 flex items-center gap-3">
+                        <span class="text-2xl">🔥</span>
+                        <div>
+                            <p class="text-xs font-bold text-purple-200">Exclusive Partner Perk from {{ partner.name }}</p>
+                            <p class="text-xs text-purple-300/80">Personalized calorie target + 20% discount applied automatically!</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Step 1: Choose Your Fitness Goal</label>
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <button type="button" onclick="setGoal(this, 1900, 160)" class="goal-btn p-3 rounded-xl border border-purple-500/50 bg-purple-600/20 text-white font-semibold text-xs text-center transition hover:border-purple-400">
+                                <div class="text-base mb-1">⚡</div>
+                                Fat Loss
+                            </button>
+                            <button type="button" onclick="setGoal(this, 2600, 185)" class="goal-btn p-3 rounded-xl border border-white/10 bg-white/5 text-slate-300 font-semibold text-xs text-center transition hover:border-purple-400">
+                                <div class="text-base mb-1">💪</div>
+                                Muscle Gain
+                            </button>
+                            <button type="button" onclick="setGoal(this, 2250, 140)" class="goal-btn p-3 rounded-xl border border-white/10 bg-white/5 text-slate-300 font-semibold text-xs text-center transition hover:border-purple-400">
+                                <div class="text-base mb-1">🏃</div>
+                                Endurance
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between text-xs font-semibold text-slate-300 mb-1.5">
+                            <span>Step 2: Current Body Weight</span>
+                            <span id="weight-display" class="font-mono text-purple-300 font-bold">75 kg</span>
+                        </div>
+                        <input type="range" min="45" max="130" value="75" id="weight-slider" oninput="updateWeight(this.value)" class="w-full accent-purple-500 bg-slate-800 rounded-lg cursor-pointer h-2" />
+                    </div>
+
+                    <!-- Computed Targets Display -->
+                    <div class="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5">
+                        <p class="text-[0.65rem] font-bold uppercase tracking-wider text-emerald-400 mb-2">Your Calculated Daily Targets</p>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="p-2 rounded-lg bg-black/30 border border-white/5">
+                                <span class="block text-[0.65rem] text-slate-400">Calories</span>
+                                <span id="cal-display" class="font-mono font-bold text-lg text-emerald-300">2,350</span>
+                                <span class="text-[0.6rem] text-slate-500">kcal/day</span>
+                            </div>
+                            <div class="p-2 rounded-lg bg-black/30 border border-white/5">
+                                <span class="block text-[0.65rem] text-slate-400">Protein</span>
+                                <span id="protein-display" class="font-mono font-bold text-lg text-white">165g</span>
+                                <span class="text-[0.6rem] text-slate-500">optimum</span>
+                            </div>
+                            <div class="p-2 rounded-lg bg-black/30 border border-white/5">
+                                <span class="block text-[0.65rem] text-slate-400">Water Target</span>
+                                <span class="font-mono font-bold text-lg text-cyan-300">3.2L</span>
+                                <span class="text-[0.6rem] text-slate-500">daily</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="submitMilestone()" class="ps-btn ps-btn--primary w-full py-3.5 text-sm font-bold flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border:none; box-shadow: 0 0 24px rgba(16,185,129,0.3)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        Save Routine & Log First Workout
+                    </button>
+                </div>
+                {% else %}
+                <!-- FitTrack Control (Simple Pricing Page) -->
+                <div id="interactive-form" class="space-y-6">
+                    <div class="p-3.5 rounded-xl border border-white/10 bg-white/5">
+                        <span class="text-xs font-semibold text-slate-400">CONTROL EXPERIENCE (Unassisted Self-Serve)</span>
+                        <p class="text-xs text-slate-300 mt-1">Select a standard plan without customized guidance or partner presets.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="p-4 rounded-xl border border-white/10 bg-white/[0.02] hover:border-white/20 transition cursor-pointer">
+                            <span class="text-xs font-bold text-slate-400">Standard Monthly</span>
+                            <div class="text-2xl font-bold font-mono text-white mt-1">$29<span class="text-xs text-slate-400 font-normal">/mo</span></div>
+                            <ul class="text-[0.7rem] text-slate-400 mt-3 space-y-1">
+                                <li>• Manual workout entry</li>
+                                <li>• Standard exercise database</li>
+                            </ul>
+                        </div>
+                        <div class="p-4 rounded-xl border border-purple-500/40 bg-purple-500/10 transition cursor-pointer">
+                            <span class="text-xs font-bold text-purple-300">Pro Annual</span>
+                            <div class="text-2xl font-bold font-mono text-white mt-1">$19<span class="text-xs text-slate-400 font-normal">/mo (billed yearly)</span></div>
+                            <ul class="text-[0.7rem] text-purple-200/80 mt-3 space-y-1">
+                                <li>• Advanced workout analytics</li>
+                                <li>• Unlimited routine exports</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Member Email</label>
+                            <input type="email" value="alex@example.com" class="ps-input text-xs" />
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">First Workout Name</label>
+                            <input type="text" value="Morning Chest & Triceps" class="ps-input text-xs font-mono" />
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="submitMilestone()" class="ps-btn ps-btn--primary w-full py-3.5 text-sm font-bold flex items-center justify-center gap-2">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        Start Membership & Log Workout
+                    </button>
+                </div>
+                {% endif %}
+
+            <!-- ========================================== -->
+            <!-- 2. GLOWSKIN BEAUTY EXPERIENCE              -->
+            <!-- ========================================== -->
+            {% elif campaign.slug == 'glowbeauty' %}
+                {% if variant == campaign.option_b_name or 'Quiz' in variant or 'Routine' in variant %}
+                <!-- GlowSkin Treatment (Skin Quiz & Routine Builder) -->
+                <div id="interactive-form" class="space-y-6">
+                    <div class="p-3.5 rounded-xl border border-pink-500/30 bg-pink-500/10 flex items-center gap-3">
+                        <span class="text-2xl">✨</span>
+                        <div>
+                            <p class="text-xs font-bold text-pink-200">Curated VIP Routine via {{ partner.name }}</p>
+                            <p class="text-xs text-pink-300/80">3-Minute Skin Quiz unlocks customized botanical bundle + complimentary travel mist!</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Step 1: Your Skin Profile</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button type="button" onclick="setSkinType(this)" class="skin-btn p-2.5 rounded-xl border border-pink-500/50 bg-pink-500/20 text-white font-semibold text-xs text-center transition">
+                                💧 Dry
+                            </button>
+                            <button type="button" onclick="setSkinType(this)" class="skin-btn p-2.5 rounded-xl border border-white/10 bg-white/5 text-slate-300 font-semibold text-xs text-center transition hover:border-pink-500/40">
+                                ✨ Oily
+                            </button>
+                            <button type="button" onclick="setSkinType(this)" class="skin-btn p-2.5 rounded-xl border border-white/10 bg-white/5 text-slate-300 font-semibold text-xs text-center transition hover:border-pink-500/40">
+                                🌿 Sensitive
+                            </button>
+                            <button type="button" onclick="setSkinType(this)" class="skin-btn p-2.5 rounded-xl border border-white/10 bg-white/5 text-slate-300 font-semibold text-xs text-center transition hover:border-pink-500/40">
+                                ⚖️ Combo
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Step 2: Primary Goal</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="setSkinGoal(this)" class="goal-skin-btn p-2.5 rounded-xl border border-purple-500/50 bg-purple-500/20 text-white font-semibold text-xs text-center transition">
+                                🌟 Glass Glow
+                            </button>
+                            <button type="button" onclick="setSkinGoal(this)" class="goal-skin-btn p-2.5 rounded-xl border border-white/10 bg-white/5 text-slate-300 font-semibold text-xs text-center transition hover:border-purple-500/40">
+                                🛡️ Pore Defense
+                            </button>
+                            <button type="button" onclick="setSkinGoal(this)" class="goal-skin-btn p-2.5 rounded-xl border border-white/10 bg-white/5 text-slate-300 font-semibold text-xs text-center transition hover:border-purple-500/40">
+                                ⏳ Anti-Aging
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Custom Routine Bundle Box -->
+                    <div class="p-4 rounded-xl border border-pink-500/30 bg-pink-500/5">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-pink-300">Your Recommended 3-Step Regimen</span>
+                            <span class="text-xs font-mono font-bold text-emerald-400">$48.00 <span class="line-through text-slate-500 font-normal">$76.00</span></span>
+                        </div>
+                        <div class="space-y-1.5 text-xs text-slate-300">
+                            <div class="flex items-center justify-between p-2 rounded bg-black/30">
+                                <span>1. Barrier Hydrating Cleanser</span>
+                                <span class="text-slate-400 text-[0.65rem]">150ml</span>
+                            </div>
+                            <div class="flex items-center justify-between p-2 rounded bg-black/30">
+                                <span>2. Niacinamide 10% + Hyaluronic Drops</span>
+                                <span class="text-slate-400 text-[0.65rem]">30ml</span>
+                            </div>
+                            <div class="flex items-center justify-between p-2 rounded bg-black/30">
+                                <span>3. Dewy Mineral Sunscreen SPF 50</span>
+                                <span class="text-slate-400 text-[0.65rem]">50ml</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="submitMilestone()" class="ps-btn ps-btn--primary w-full py-3.5 text-sm font-bold flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #ec4899 0%, #be185d 100%); border:none; box-shadow: 0 0 24px rgba(236,72,153,0.3)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        Order Curated Regimen & Complete Order
+                    </button>
+                </div>
+                {% else %}
+                <!-- GlowSkin Control (Direct Catalog & Store) -->
+                <div id="interactive-form" class="space-y-6">
+                    <div class="p-3.5 rounded-xl border border-white/10 bg-white/5">
+                        <span class="text-xs font-semibold text-slate-400">CONTROL EXPERIENCE (Direct E-Commerce Catalog)</span>
+                        <p class="text-xs text-slate-300 mt-1">Browse standalone catalog products without quiz recommendations.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="p-3 rounded-xl border border-white/10 bg-white/[0.02] text-center">
+                            <div class="text-2xl mb-1">🧴</div>
+                            <div class="text-xs font-bold text-white">Daily Cleanser</div>
+                            <div class="font-mono text-xs text-purple-300 font-semibold mt-1">$24.00</div>
+                        </div>
+                        <div class="p-3 rounded-xl border border-white/10 bg-white/[0.02] text-center">
+                            <div class="text-2xl mb-1">💧</div>
+                            <div class="text-xs font-bold text-white">Vitamin C Serum</div>
+                            <div class="font-mono text-xs text-purple-300 font-semibold mt-1">$38.00</div>
+                        </div>
+                        <div class="p-3 rounded-xl border border-white/10 bg-white/[0.02] text-center">
+                            <div class="text-2xl mb-1">🌿</div>
+                            <div class="text-xs font-bold text-white">Barrier Cream</div>
+                            <div class="font-mono text-xs text-purple-300 font-semibold mt-1">$32.00</div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl border border-white/10 bg-white/5 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">Shopping Cart (3 items)</span>
+                        <span class="font-mono font-bold text-white">$94.00 USD</span>
+                    </div>
+
+                    <button type="button" onclick="submitMilestone()" class="ps-btn ps-btn--primary w-full py-3.5 text-sm font-bold flex items-center justify-center gap-2">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        Proceed to Checkout ($94.00)
+                    </button>
+                </div>
+                {% endif %}
+
+            <!-- ========================================== -->
+            <!-- 3. GENERIC / INVOICEFLOW DEMO APP          -->
+            <!-- ========================================== -->
+            {% else %}
+                <div id="interactive-form" class="space-y-6">
+                    <div class="p-3.5 rounded-xl border border-purple-500/30 bg-purple-500/10">
+                        <span class="text-xs font-bold text-purple-300">Active Flow: {{ variant }}</span>
+                        <p class="text-xs text-slate-300 mt-1">Simulating live visitor flow for partner <strong>{{ partner.name }}</strong>.</p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Visitor Identity (Flagsmith Identifier)</label>
+                            <input type="text" value="{{ visitor.visitor_id }}" readonly class="ps-input text-xs font-mono text-slate-400 bg-white/5" />
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Milestone Event to Trigger</label>
+                            <input type="text" value="{{ campaign.milestone_name }}" readonly class="ps-input text-xs font-mono text-emerald-400 bg-white/5" />
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="submitMilestone()" class="ps-btn ps-btn--primary w-full py-3.5 text-sm font-bold flex items-center justify-center gap-2" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border:none; box-shadow: 0 0 24px rgba(16,185,129,0.3)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        Complete Onboarding & Trigger {{ campaign.milestone_name }}
+                    </button>
+                </div>
+            {% endif %}
+
+            <!-- ========================================== -->
+            <!-- SUCCESS STATE                              -->
+            <!-- ========================================== -->
+            <div id="success-area" class="hidden text-center py-6">
+                <div class="w-14 h-14 rounded-full mx-auto flex items-center justify-center mb-4" style="background:rgba(52,211,153,0.15); border:1px solid rgba(52,211,153,0.4); box-shadow: 0 0 30px rgba(52,211,153,0.3)">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <h3 class="text-xl font-extrabold text-white">Flagsmith Milestone Event Verified!</h3>
+                <p class="text-xs text-slate-300 mt-1">Downstream conversion successfully registered in Flagsmith's experiment engine.</p>
+                
+                <div class="mt-4 p-4 rounded-xl border border-white/10 bg-black/40 max-w-md mx-auto text-left font-mono text-xs space-y-1.5">
+                    <div class="flex justify-between"><span class="text-slate-400">Event Name:</span><span class="text-emerald-400 font-bold">{{ campaign.milestone_name }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Flagsmith Flag:</span><span class="text-purple-300">{{ campaign.flag_key }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Variant Assigned:</span><span class="text-white font-bold">{{ variant }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Visitor UUID:</span><span class="text-slate-300 text-[0.65rem]">{{ visitor.visitor_id }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Attributed Partner:</span><span class="text-cyan-300">{{ partner.name }}</span></div>
+                </div>
+
+                <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <a href="/dashboard?campaign={{ campaign.slug }}" class="ps-btn ps-btn--primary text-xs py-2 px-4">
+                        📊 View Experiment Results on Dashboard
+                    </a>
+                    <a href="/preview?campaign={{ campaign.slug }}&variant={% if variant == campaign.option_a_name %}{{ campaign.option_b_name | urlencode }}{% else %}{{ campaign.option_a_name | urlencode }}{% endif %}" class="ps-btn ps-btn--secondary text-xs py-2 px-4">
+                        🔄 Test Other Variant
+                    </a>
+                </div>
+            </div>
+
+        </div>
 
         <div class="text-center">
-            <a href="/dashboard?campaign={{ campaign.slug }}" class="text-xs text-slate-400 hover:text-white transition">
-                ← Back to Founder Dashboard
+            <a href="/dashboard?campaign={{ campaign.slug }}" class="text-xs text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                Return to Founder Dashboard
             </a>
         </div>
     </div>
 </div>
 
 <script>
-document.getElementById('complete-btn').addEventListener('click', async function() {
-    this.disabled = true;
-    this.innerHTML = "Sending event to Flagsmith...";
-    
+function setGoal(btn, cal, prot) {
+    document.querySelectorAll('.goal-btn').forEach(b => {
+        b.classList.remove('border-purple-500/50', 'bg-purple-600/20', 'text-white');
+        b.classList.add('border-white/10', 'bg-white/5', 'text-slate-300');
+    });
+    btn.classList.add('border-purple-500/50', 'bg-purple-600/20', 'text-white');
+    btn.classList.remove('border-white/10', 'bg-white/5', 'text-slate-300');
+    document.getElementById('cal-display').innerText = cal.toLocaleString();
+    document.getElementById('protein-display').innerText = prot + 'g';
+}
+
+function updateWeight(val) {
+    document.getElementById('weight-display').innerText = val + ' kg';
+}
+
+function setSkinType(btn) {
+    document.querySelectorAll('.skin-btn').forEach(b => {
+        b.classList.remove('border-pink-500/50', 'bg-pink-500/20', 'text-white');
+        b.classList.add('border-white/10', 'bg-white/5', 'text-slate-300');
+    });
+    btn.classList.add('border-pink-500/50', 'bg-pink-500/20', 'text-white');
+    btn.classList.remove('border-white/10', 'bg-white/5', 'text-slate-300');
+}
+
+function setSkinGoal(btn) {
+    document.querySelectorAll('.goal-skin-btn').forEach(b => {
+        b.classList.remove('border-purple-500/50', 'bg-purple-500/20', 'text-white');
+        b.classList.add('border-white/10', 'bg-white/5', 'text-slate-300');
+    });
+    btn.classList.add('border-purple-500/50', 'bg-purple-500/20', 'text-white');
+    btn.classList.remove('border-white/10', 'bg-white/5', 'text-slate-300');
+}
+
+async function submitMilestone() {
+    const btn = event.target.closest('button');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> Sending Event to Flagsmith...`;
+    }
+
     try {
         const formData = new FormData();
         formData.append('visitor_id', '{{ visitor.visitor_id }}');
@@ -104,14 +404,13 @@ document.getElementById('complete-btn').addEventListener('click', async function
             body: formData
         });
         const data = await res.json();
-        
-        document.getElementById('trigger-area').classList.add('hidden');
+
+        document.getElementById('interactive-form').classList.add('hidden');
         document.getElementById('success-area').classList.remove('hidden');
     } catch (err) {
         alert("Error sending milestone event: " + err);
-        this.disabled = false;
-        this.innerHTML = "Trigger Milestone: {{ campaign.milestone_name }}";
+        if (btn) btn.disabled = false;
     }
-});
+}
 </script>
 {% endblock %}
