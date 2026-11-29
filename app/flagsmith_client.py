@@ -282,6 +282,23 @@ def flush_all_events() -> None:
             print(f"[Flagsmith] Error flushing events: {e}")
 
 
+def track_exposure(feature_name: str, visitor_id: str, value: str, traits: Optional[dict] = None) -> bool:
+    """Queue an exposure event in Flagsmith SDK batch queue for an enrolled visitor."""
+    client = get_flagsmith_client()
+    if client and hasattr(client, "track_exposure_event"):
+        try:
+            client.track_exposure_event(
+                feature_name=feature_name,
+                identifier=visitor_id,
+                value=value,
+                traits=traits or {},
+            )
+            return True
+        except Exception as exc:
+            print(f"[Flagsmith] Error tracking exposure for {visitor_id}: {exc}")
+    return False
+
+
 def track_first_invoice(visitor_id: str) -> bool:
     """Convenience wrapper for the demo InvoiceFlow milestone."""
     return track_milestone(visitor_id, DEFAULT_CONVERSION_EVENT)

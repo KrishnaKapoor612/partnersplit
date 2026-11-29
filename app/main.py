@@ -30,6 +30,7 @@ from app.flagsmith_client import (
     flush_all_events,
     get_onboarding_variant,
     is_flagsmith_configured,
+    track_exposure,
     track_first_invoice,
     track_milestone,
 )
@@ -455,15 +456,27 @@ def simulate_cohort(
             "activated": activated,
         })
 
+        # 1. Queue exposure event in Flagsmith SDK batch queue (enrolling visitor in the experiment)
+        track_exposure(
+            feature_name=campaign.get("flag_key", DEFAULT_FLAG_KEY),
+            visitor_id=vid,
+            value=variant,
+            traits={"partner_slug": p["slug"], "partner_channel": p["channel"]},
+        )
+
         if activated:
-            # Queue milestone conversion event in Flagsmith SDK batch queue
+            # 2. Queue milestone conversion event in Flagsmith SDK batch queue
             track_milestone(visitor_id=vid, milestone_event=milestone_event, flush=False)
+
+        # 3. Flush in chunks of 250 visitors so the Flagsmith SDK buffer never overflows
+        if (i + 1) % 250 == 0:
+            flush_all_events()
+
+    # Final flush for any remaining queued events
+    flush_all_events()
 
     # 1. Atomic bulk insertion into SQLite in ~25ms
     record_bulk_simulation(campaign_slug, records)
-
-    # 2. Flush queued milestone events to Flagsmith Cloud in one batch network call
-    flush_all_events()
 
     return RedirectResponse(
         url=f"/dashboard?campaign={campaign_slug}&success=Simulated+{count}+visitors+with+real+Flagsmith+events!",
