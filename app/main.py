@@ -29,6 +29,7 @@ from app.flagsmith_client import (
     DEFAULT_FLAG_KEY,
     create_flagsmith_experiment,
     flush_all_events,
+    get_experiment_id_for_flag,
     get_flagsmith_live_experiment_results,
     get_onboarding_variant,
     is_flagsmith_configured,
@@ -458,13 +459,8 @@ def simulate_cohort(
     milestone_event = campaign.get("milestone_name", DEFAULT_CONVERSION_EVENT)
     flag_key = campaign.get("flag_key", DEFAULT_FLAG_KEY)
 
-    # Map flag keys to their respective Flagsmith Cloud Experiment IDs
-    flag_exp_map = {
-        "onboarding_flow": 464,
-        "fittrack_onboarding": 3095,
-        "glowbeauty_onboarding": 3091,
-    }
-    exp_id = flag_exp_map.get(flag_key)
+    # Dynamically resolve Flagsmith Cloud Experiment ID for any campaign flag (built-in or user-created)
+    exp_id = get_experiment_id_for_flag(flag_key)
 
     for i in range(count):
         vid = f"sim_{uuid.uuid4().hex[:10]}"

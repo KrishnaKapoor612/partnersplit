@@ -15,6 +15,43 @@ ENV_API_KEY = "isCXJ2DDRj35SaTH5qnBqU"  # Flagsmith Cloud Development Environmen
 
 _client: Optional[Flagsmith] = None
 
+# Cache mapping feature flag keys to their respective Flagsmith Experiment IDs
+_FLAG_EXP_CACHE: dict = {
+    "onboarding_flow": 464,
+    "fittrack_onboarding": 3095,
+    "glowbeauty_onboarding": 3091,
+}
+
+
+def get_experiment_id_for_flag(flag_key: str) -> Optional[int]:
+    """
+    Dynamically resolve the Flagsmith Experiment ID for any feature flag.
+    Works for built-in campaigns and any custom new campaigns launched by founders.
+    """
+    if flag_key in _FLAG_EXP_CACHE:
+        return _FLAG_EXP_CACHE[flag_key]
+
+    admin_token = os.getenv("FLAGSMITH_ADMIN_TOKEN", "ebf6750ed3434844c6239ba75e076d0001096d6a").strip()
+    if not admin_token:
+        return None
+
+    try:
+        headers = {"Authorization": f"Token {admin_token}", "Content-Type": "application/json"}
+        with httpx.Client(timeout=8.0) as http_client:
+            resp = http_client.get(
+                f"https://api.flagsmith.com/api/v1/environments/{ENV_API_KEY}/experiments/",
+                headers=headers,
+            )
+            if resp.status_code == 200:
+                for exp in resp.json().get("results", []):
+                    f_name = exp.get("feature", {}).get("name")
+                    if f_name:
+                        _FLAG_EXP_CACHE[f_name] = exp["id"]
+                return _FLAG_EXP_CACHE.get(flag_key)
+    except Exception as e:
+        print(f"[Flagsmith Exp Cache] Note: {e}")
+    return None
+
 
 def get_flagsmith_client() -> Optional[Flagsmith]:
     """Lazily initialize the Flagsmith client with event tracking enabled."""
@@ -171,6 +208,7 @@ def create_flagsmith_experiment(
             if exp_resp.status_code in (200, 201):
                 exp_data = exp_resp.json()
                 exp_id = exp_data["id"]
+                _FLAG_EXP_CACHE[feature_name] = exp_id
                 print(f"[Flagsmith Cloud] Created Experiment '{experiment_name}' (ID: {exp_id})")
 
                 # 4. Start the Experiment to transition status from 'created' to 'running'
@@ -246,7 +284,11 @@ def get_onboarding_variant(
         chosen_variant = default_b if is_opt_b else default_a
 
         # Reliably track experiment exposure with technical variant key ('control' or 'Variant_1')
-        exp_id = flag.experiment.id if (flag and hasattr(flag, "experiment") and flag.experiment) else None
+        exp_id = (
+            flag.experiment.id
+            if (flag and hasattr(flag, "experiment") and flag.experiment)
+            else get_experiment_id_for_flag(flag_to_check)
+        )
         track_exposure(
             feature_name=flag_to_check,
             visitor_id=visitor_id,
@@ -438,36 +480,74 @@ def get_flagsmith_live_experiment_results(
             init_val = target_exp.get("feature", {}).get("initial_value") or "Control"
             mv_map["control"] = init_val
 
-            # Parse variant counts and sum with mapped human names
-            variants_summary = {}
-            for vname, vstats in variants_data.items():
-                display_name = mv_map.get(vname, vname)
-                n = vstats.get("n", 0)
-                conversions = int(vstats.get("sum", 0))
-                rate = (conversions / n * 100) if n > 0 else 0.0
-                variants_summary[display_name] = {
-                    "exposures": n,
-                    "conversions": conversions,
-                    "rate": round(rate, 1),
-                }
-
-            # Parse Bayesian Lift and Confidence:
-            # 1. Use Flagsmith Cloud's native inference if available (e.g. completed experiments like Exp #464)
+            # Parse Bayesian Lift and Confidence matching Flagsmith Cloud Web UI:
             lift_val = None
             confidence_val = None
             winning_name = None
 
-            for vname, inf in inference_data.items():
+            # Prioritize official treatment variant ('Variant_1') exactly as Flagsmith Web UI does
+            primary_var = "Variant_1" if "Variant_1" in inference_data else next(iter(inference_data.keys()), None)
+            if primary_var and inference_data.get(primary_var):
+                inf = inference_data[primary_var]
                 if inf and isinstance(inf, dict):
                     if inf.get("lift") is not None:
                         lift_val = round(inf["lift"] * 100, 1)
                     if inf.get("chance_to_win") is not None:
                         confidence_val = round(inf["chance_to_win"] * 100, 1)
-                        if confidence_val >= 90.0:
-                            winning_name = mv_map.get(vname, vname)
+                        if confidence_val >= 80.0:
+                            winning_name = option_b_name or mv_map.get(primary_var, primary_var)
+                        else:
+                            winning_name = option_a_name or "Control"
+            else:
+                for vname, inf in inference_data.items():
+                    if inf and isinstance(inf, dict):
+                        if inf.get("lift") is not None:
+                            lift_val = round(inf["lift"] * 100, 1)
+                        if inf.get("chance_to_win") is not None:
+                            confidence_val = round(inf["chance_to_win"] * 100, 1)
+                            if confidence_val >= 80.0:
+                                winning_name = option_b_name or mv_map.get(vname, vname)
 
-            # 2. If Flagsmith Cloud's native inference is null (e.g. running experiment before scheduled inference job),
-            # compute the exact statistical lift & Bayesian z-confidence directly from Flagsmith warehouse counts:
+            # Mirror exact experiment variants shown in Flagsmith Cloud UI table
+            ctrl_stats = variants_data.get("control")
+            v1_stats = variants_data.get("Variant_1")
+            if ctrl_stats and v1_stats:
+                c_n = ctrl_stats.get("n", 0)
+                c_sum = int(ctrl_stats.get("sum", 0))
+                c_rate = (c_sum / c_n * 100) if c_n > 0 else 0.0
+                v1_n = v1_stats.get("n", 0)
+                v1_sum = int(v1_stats.get("sum", 0))
+                v1_rate = (v1_sum / v1_n * 100) if v1_n > 0 else 0.0
+
+                opt_a_disp = option_a_name or "Control"
+                opt_b_disp = option_b_name or "Variant_1"
+
+                variants_summary = {
+                    opt_a_disp: {
+                        "exposures": c_n,
+                        "conversions": c_sum,
+                        "rate": round(c_rate, 1),
+                    },
+                    opt_b_disp: {
+                        "exposures": v1_n,
+                        "conversions": v1_sum,
+                        "rate": round(v1_rate, 1),
+                    },
+                }
+            else:
+                variants_summary = {}
+                for vname, vstats in variants_data.items():
+                    display_name = mv_map.get(vname, vname)
+                    n = vstats.get("n", 0)
+                    conversions = int(vstats.get("sum", 0))
+                    rate = (conversions / n * 100) if n > 0 else 0.0
+                    variants_summary[display_name] = {
+                        "exposures": n,
+                        "conversions": conversions,
+                        "rate": round(rate, 1),
+                    }
+
+            # If Flagsmith Cloud's native inference is null, fallback to mathematical calculation
             if lift_val is None and option_a_name and option_b_name:
                 va = variants_summary.get(option_a_name)
                 vb = variants_summary.get(option_b_name)
@@ -482,8 +562,8 @@ def get_flagsmith_live_experiment_results(
                     conf = (1.0 + math.erf(z / math.sqrt(2.0))) / 2.0 * 100
                     confidence_val = min(99.9, round(conf, 1))
 
-            # Calculate total enrolled in Flagsmith Cloud
-            total_enrolled = sum(v["exposures"] for v in variants_summary.values())
+            # Calculate total enrolled in Flagsmith Cloud (matches Users Enrolled card)
+            total_enrolled = sum(v.get("n", 0) for v in variants_data.values())
             is_collecting_data = (lift_val is None or confidence_val is None)
             exp_status = target_exp.get("status", "running")
 
