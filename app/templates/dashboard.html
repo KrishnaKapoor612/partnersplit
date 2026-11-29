@@ -78,13 +78,13 @@
         <span>Powered by <strong style="color:var(--ps-purple-g)">Flagsmith</strong> Experimentation Engine</span>
         <span style="margin-left:auto;display:flex;align-items:center;gap:14px">
             <span style="opacity:0.5">flag: {{ flag_key }}</span>
-            <a href="/dashboard?replay=1" style="color:var(--ps-purple-g);opacity:0.8;text-decoration:none" title="Replay intro animation">↻ Replay Intro</a>
+            <a href="/dashboard?campaign={{ active_campaign.slug }}&replay=1" style="color:var(--ps-purple-g);opacity:0.8;text-decoration:none" title="Replay intro animation">↻ Replay Intro</a>
         </span>
     </div>
 
     <div class="max-w-6xl mx-auto px-6 py-10">
         <!-- Header -->
-        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8">
             <div>
                 <div class="mb-4">
                     <a href="/dashboard" class="ps-logo-header" aria-label="PartnerSplit">
@@ -97,15 +97,38 @@
                     Partner Activation<br/>
                     <span style="color: var(--ps-purple-g)">& Experimentation</span>
                 </h1>
-                <p class="text-sm mt-2" style="color:var(--ps-text-dim);max-width:460px">
-                    Stop guessing which partner onboarding works. Test real product activation with Flagsmith.
+                <p class="text-sm mt-2" style="color:var(--ps-text-dim);max-width:500px">
+                    Stop guessing which partner onboarding works. Launch custom experiments & measure real activation with Flagsmith.
                 </p>
             </div>
 
-            <a href="https://app.flagsmith.com" target="_blank" class="ps-btn ps-btn--primary">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                Open Experiment Results
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="openCampaignModal()" class="ps-btn ps-btn--primary" style="box-shadow: 0 0 20px rgba(168,85,247,0.35);">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    + Launch New Experiment
+                </button>
+                <a href="https://app.flagsmith.com" target="_blank" class="ps-btn ps-btn--ghost">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    Flagsmith Cloud
+                </a>
+            </div>
+        </div>
+
+        <!-- Campaign Switcher Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-6 border-b border-white/5">
+            <span class="text-xs uppercase font-bold tracking-wider text-slate-500 mr-2">Campaign:</span>
+            {% for c in campaigns %}
+            <a href="/dashboard?campaign={{ c.slug }}" class="ps-badge text-xs px-3.5 py-1.5 transition flex items-center gap-1.5"
+               style="{% if c.slug == active_campaign.slug %}background:rgba(168,85,247,0.2);color:var(--ps-purple-g);border:1px solid rgba(168,85,247,0.4);font-weight:700;{% else %}background:rgba(255,255,255,0.03);color:var(--ps-text-dim);border:1px solid rgba(255,255,255,0.08);{% endif %}">
+                {% if c.slug == 'invoiceflow' %}
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                {{ c.name }} <span class="opacity-60 text-[0.65rem]">(Demo)</span>
+                {% else %}
+                <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+                {{ c.name }}
+                {% endif %}
             </a>
+            {% endfor %}
         </div>
 
         {% if error %}
@@ -114,18 +137,28 @@
         </div>
         {% endif %}
 
+        {% if success %}
+        <div class="mb-6 p-4 rounded-xl text-sm flex items-center gap-2" style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);color:#6ee7b7">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            {{ success }}
+        </div>
+        {% endif %}
+
         <!-- Metric Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
             <!-- Flag Card -->
             <div class="ps-card p-6" data-anim data-delay="0">
-                <p class="text-[0.65rem] font-semibold uppercase tracking-widest mb-3" style="color:var(--ps-text-dim)">Active Experiment Flag</p>
+                <div class="flex items-center justify-between mb-3">
+                    <p class="text-[0.65rem] font-semibold uppercase tracking-widest" style="color:var(--ps-text-dim)">Flagsmith Experiment</p>
+                    <span class="ps-badge text-[0.65rem] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">50/50 Native Split</span>
+                </div>
                 <p class="text-xl font-mono font-bold" style="color:var(--ps-purple-g)">{{ flag_key }}</p>
-                <div class="flex items-center gap-2 mt-3">
+                <div class="flex items-center gap-2 mt-3 flex-wrap">
                     <span class="inline-block w-2 h-2 rounded-full" style="background:var(--ps-text-dim)"></span>
-                    <span class="font-mono text-xs" style="color:var(--ps-text-dim)">self_serve</span>
+                    <span class="font-mono text-xs text-slate-300">{{ active_campaign.option_a_name }}</span>
                     <span class="text-xs" style="color:rgba(100,116,139,0.4)">vs</span>
                     <span class="inline-block w-2 h-2 rounded-full" style="background:var(--ps-purple)"></span>
-                    <span class="font-mono text-xs" style="color:var(--ps-purple-g)">guided_wizard</span>
+                    <span class="font-mono text-xs" style="color:var(--ps-purple-g)">{{ active_campaign.option_b_name }}</span>
                 </div>
             </div>
 
@@ -133,23 +166,98 @@
             <div class="ps-card p-6" data-anim data-delay="80">
                 <p class="text-[0.65rem] font-semibold uppercase tracking-widest mb-3" style="color:var(--ps-text-dim)">Total Referred Visitors</p>
                 <p class="text-4xl metric-value" data-count="{{ total_clicks }}">0</p>
-                <p class="text-xs mt-2" style="color:var(--ps-text-dim)">Unique visitor IDs attributed to partners</p>
+                <p class="text-xs mt-2" style="color:var(--ps-text-dim)">Attributed to {{ active_campaign.name }}</p>
             </div>
 
             <!-- Activations Card -->
             <div class="ps-card p-6" data-anim data-delay="160">
-                <p class="text-[0.65rem] font-semibold uppercase tracking-widest mb-3" style="color:var(--ps-text-dim)">Verified Activations</p>
+                <div class="flex items-center justify-between mb-3">
+                    <p class="text-[0.65rem] font-semibold uppercase tracking-widest" style="color:var(--ps-text-dim)">Target Milestone</p>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ps-emerald)"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
                 <p class="text-4xl metric-value" style="color:var(--ps-emerald)" data-count="{{ total_activations }}">0</p>
                 <div class="flex items-center gap-2 mt-2">
-                    <span class="text-xs font-mono" style="color:rgba(52,211,153,0.6)">{{ conversion_event }}</span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ps-emerald)"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span class="text-xs font-mono" style="color:rgba(52,211,153,0.8)">{{ conversion_event }}</span>
                 </div>
                 {% if total_clicks > 0 %}
-                <div class="activation-bar">
+                <div class="activation-bar mt-2">
                     <div class="activation-bar-fill" style="width:{{ (total_activations / total_clicks * 100) | round(1) }}%"></div>
                 </div>
                 <p class="text-[0.65rem] mt-1" style="color:var(--ps-text-dim)">{{ (total_activations / total_clicks * 100) | round(1) }}% activation rate</p>
                 {% endif %}
+            </div>
+        </div>
+
+        <!-- A/B Experiment Live Breakdown & Quick Simulator -->
+        <div class="ps-card p-6 mb-8" data-anim data-delay="200" style="background: linear-gradient(180deg, rgba(30,27,75,0.2) 0%, rgba(15,23,42,0.5) 100%);">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-white/5">
+                <div>
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">A/B Experiment Live Breakdown</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Real-time comparison between Control and Treatment</p>
+                </div>
+                <!-- 1-Click Simulation Button -->
+                <form action="/api/simulate-cohort" method="post" class="flex items-center gap-2">
+                    <input type="hidden" name="campaign_slug" value="{{ active_campaign.slug }}" />
+                    <input type="hidden" name="count" value="2000" />
+                    <button type="submit" class="ps-btn ps-btn--ghost text-xs py-1.5 px-3 flex items-center gap-1.5 border border-purple-500/30 text-purple-300 hover:bg-purple-500/10" title="Simulate 2,000 visitors and milestone events via Flagsmith">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        ⚡ Simulate 2,000 Visitors
+                    </button>
+                </form>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+                <!-- Variant A Box -->
+                <div class="p-4 rounded-xl border border-white/5 bg-white/[0.02]">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                            Option 1 (Control): {{ active_campaign.option_a_name }}
+                        </span>
+                        {% set var_a_stats = stats.variant_stats.get(active_campaign.option_a_name, {'exposures': 0, 'activations': 0}) %}
+                        <span class="text-xs font-mono text-slate-400">
+                            {% if var_a_stats.exposures > 0 %}
+                            {{ ((var_a_stats.activations / var_a_stats.exposures) * 100) | round(1) }}% Rate
+                            {% else %}0%{% endif %}
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-4 mt-1">
+                        <div>
+                            <span class="text-2xl font-bold font-mono text-white">{{ var_a_stats.exposures }}</span>
+                            <span class="text-[0.65rem] text-slate-500 block uppercase">Exposures</span>
+                        </div>
+                        <div>
+                            <span class="text-2xl font-bold font-mono text-emerald-400">{{ var_a_stats.activations }}</span>
+                            <span class="text-[0.65rem] text-slate-500 block uppercase">Activations</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Variant B Box -->
+                <div class="p-4 rounded-xl border border-purple-500/20 bg-purple-500/[0.04]">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-purple-300 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+                            Option 2 (Treatment): {{ active_campaign.option_b_name }}
+                        </span>
+                        {% set var_b_stats = stats.variant_stats.get(active_campaign.option_b_name, {'exposures': 0, 'activations': 0}) %}
+                        <span class="text-xs font-mono font-bold text-purple-400">
+                            {% if var_b_stats.exposures > 0 %}
+                            {{ ((var_b_stats.activations / var_b_stats.exposures) * 100) | round(1) }}% Rate
+                            {% else %}0%{% endif %}
+                        </span>
+                    </div>
+                    <div class="flex items-baseline gap-4 mt-1">
+                        <div>
+                            <span class="text-2xl font-bold font-mono text-white">{{ var_b_stats.exposures }}</span>
+                            <span class="text-[0.65rem] text-slate-500 block uppercase">Exposures</span>
+                        </div>
+                        <div>
+                            <span class="text-2xl font-bold font-mono text-emerald-400">{{ var_b_stats.activations }}</span>
+                            <span class="text-[0.65rem] text-slate-500 block uppercase">Activations</span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -158,8 +266,9 @@
             <!-- Partner Creation Form -->
             <div class="ps-card p-6 h-fit" data-anim data-delay="240">
                 <h2 class="text-base font-bold mb-1">Create Partner Link</h2>
-                <p class="text-xs mb-5" style="color:var(--ps-text-dim)">Generate a tracked referral URL for a distribution partner.</p>
+                <p class="text-xs mb-5" style="color:var(--ps-text-dim)">Generate a tracked referral URL for <strong>{{ active_campaign.name }}</strong>.</p>
                 <form action="/partners/create" method="post" class="space-y-4">
+                    <input type="hidden" name="campaign_slug" value="{{ active_campaign.slug }}" />
                     <div>
                         <label class="block text-[0.7rem] font-medium mb-1.5" style="color:var(--ps-text-dim)">Partner Name</label>
                         <input type="text" name="name" required placeholder="e.g. Sharma & Associates" class="ps-input" />
@@ -174,6 +283,7 @@
                             <option value="accountant">Accountant</option>
                             <option value="agency">Agency</option>
                             <option value="consultant">Consultant</option>
+                            <option value="community">Campus Community</option>
                         </select>
                     </div>
                     <button type="submit" class="ps-btn ps-btn--primary w-full">
@@ -208,7 +318,9 @@
                             <tr>
                                 <td>
                                     <div class="font-semibold text-sm">{{ p.name }}</div>
-                                    <div class="font-mono text-[0.65rem] mt-0.5" style="color:var(--ps-text-dim)">/r/{{ p.slug }}</div>
+                                    <div class="font-mono text-[0.65rem] mt-0.5" style="color:var(--ps-text-dim)">
+                                        {% if active_campaign.slug == 'invoiceflow' %}/r/{{ p.slug }}{% else %}/c/{{ active_campaign.slug }}/r/{{ p.slug }}{% endif %}
+                                    </div>
                                 </td>
                                 <td>
                                     <span class="ps-badge ps-badge--purple" style="font-size:0.65rem">{{ p.channel }}</span>
@@ -223,10 +335,16 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-right">
-                                    <a href="/r/{{ p.slug }}" target="_blank" class="ps-btn ps-btn--ghost" style="padding:6px 14px;font-size:0.7rem">
+                                    <a href="{% if active_campaign.slug == 'invoiceflow' %}/r/{{ p.slug }}{% else %}/c/{{ active_campaign.slug }}/r/{{ p.slug }}{% endif %}" target="_blank" class="ps-btn ps-btn--ghost" style="padding:6px 14px;font-size:0.7rem">
                                         Visit Link
                                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                                     </a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-6 text-xs text-slate-500">
+                                    No partners created yet for this campaign. Use the form on the left to create your first partner link!
                                 </td>
                             </tr>
                             {% endfor %}
@@ -234,18 +352,80 @@
                     </table>
                 </div>
 
-                <!-- Note -->
-                <div class="mt-6 p-4 rounded-xl text-xs" style="background:rgba(139,92,246,0.03);border:1px solid var(--ps-border);color:var(--ps-text-dim)">
-                    <strong style="color:var(--ps-text)">Statistical Analysis:</strong>
-                    Controlled A/B variant splits, Bayesian win probabilities, and credible intervals are calculated natively inside
-                    <strong style="color:var(--ps-purple-g)">Flagsmith Experiments</strong> — not in this dashboard.
+                <!-- API / Webhook Integration Info for External Apps -->
+                <div class="mt-6 p-4 rounded-xl text-xs border border-white/5 bg-slate-900/60">
+                    <p class="font-bold text-slate-200 mb-1">🔗 Triggering this milestone from your live website / app:</p>
+                    <p class="text-slate-400 mb-2">When a referred visitor completes <code>{{ conversion_event }}</code> on your site, send a POST request to PartnerSplit:</p>
+                    <code class="block font-mono text-[0.7rem] p-2.5 rounded bg-black/40 text-purple-300 overflow-x-auto">
+curl -X POST https://partnersplit.onrender.com/api/v1/track \<br/>
+&nbsp;&nbsp;-d "visitor_id=USER_COOKIE_OR_PARAM" \<br/>
+&nbsp;&nbsp;-d "campaign_slug={{ active_campaign.slug }}" \<br/>
+&nbsp;&nbsp;-d "event={{ conversion_event }}"
+                    </code>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
+<!-- Launch New Campaign Modal -->
+<div id="campaign-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden" style="background: rgba(0,0,0,0.8); backdrop-filter: blur(8px);">
+    <div class="ps-card w-full max-w-lg p-6 relative border border-purple-500/30 shadow-2xl" style="background: #0f172a;">
+        <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+            <div>
+                <h3 class="text-lg font-bold text-white">Launch New Flagsmith Experiment</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Define your milestone and 2 variants to test.</p>
+            </div>
+            <button type="button" onclick="closeCampaignModal()" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+        </div>
+
+        <form action="/campaigns/create" method="post" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Your App / Startup Name</label>
+                <input type="text" name="name" required placeholder="e.g. Acme Fitness SaaS" class="ps-input" />
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Key Milestone Event Name</label>
+                <input type="text" name="milestone_name" required placeholder="e.g. first_workout_logged or paid_signup" class="ps-input font-mono text-xs" />
+                <p class="text-[0.65rem] text-slate-500 mt-1">This event will be registered and tracked natively in Flagsmith.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 p-3 rounded-lg border border-white/5 bg-slate-900/40">
+                <div>
+                    <label class="block text-[0.7rem] font-bold text-slate-400 mb-1">Option 1 (Control)</label>
+                    <input type="text" name="option_a_name" required placeholder="e.g. Standard Form" class="ps-input text-xs" />
+                    <input type="url" name="option_a_url" placeholder="Optional external URL" class="ps-input text-[0.65rem] mt-1.5 font-mono" />
+                </div>
+                <div>
+                    <label class="block text-[0.7rem] font-bold text-purple-300 mb-1">Option 2 (Treatment)</label>
+                    <input type="text" name="option_b_name" required placeholder="e.g. Guided Wizard" class="ps-input text-xs" />
+                    <input type="url" name="option_b_url" placeholder="Optional external URL" class="ps-input text-[0.65rem] mt-1.5 font-mono" />
+                </div>
+            </div>
+
+            <div class="p-3 rounded-lg bg-purple-500/10 border border-purple-500/20 text-xs text-purple-200">
+                ⚡ <strong>Automatic Flagsmith Setup:</strong> When you submit, PartnerSplit automatically creates the campaign, configures the 50/50 experiment split, and opens testing links immediately.
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" onclick="closeCampaignModal()" class="ps-btn ps-btn--ghost text-xs">Cancel</button>
+                <button type="submit" class="ps-btn ps-btn--primary text-xs py-2.5 px-5">
+                    Launch Experiment
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
+function openCampaignModal() {
+    document.getElementById('campaign-modal').classList.remove('hidden');
+}
+function closeCampaignModal() {
+    document.getElementById('campaign-modal').classList.add('hidden');
+}
+
 // ── Staggered Card Entrance ──
 document.addEventListener('DOMContentLoaded', function() {
     var cards = document.querySelectorAll('[data-anim]');

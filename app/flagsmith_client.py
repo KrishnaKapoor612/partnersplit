@@ -1,13 +1,16 @@
 import os
 from typing import Optional
 from dotenv import load_dotenv
+import httpx
 from flagsmith import Flagsmith
 
 load_dotenv()
 
-FLAG_KEY = "onboarding_flow"
-CONVERSION_EVENT = "first_invoice_created"
+DEFAULT_FLAG_KEY = "onboarding_flow"
+DEFAULT_CONVERSION_EVENT = "first_invoice_created"
 DEFAULT_VARIANT = "self_serve"
+PROJECT_ID = 53934
+ENV_API_KEY = "isCXJ2DDRj35SaTH5qnBqU"  # Flagsmith Cloud Development Environment API Key
 
 _client: Optional[Flagsmith] = None
 
@@ -33,57 +36,253 @@ def is_flagsmith_configured() -> bool:
     return get_flagsmith_client() is not None
 
 
-def get_onboarding_variant(visitor_id: str, partner_slug: str, channel: str) -> str:
+def create_flagsmith_experiment(
+    feature_name: str,
+    experiment_name: str,
+    hypothesis: str,
+    milestone_name: str,
+    option_a: str,
+    option_b: str,
+) -> bool:
     """
-    Evaluate the multivariate `onboarding_flow` flag for an identified visitor.
+    Full End-to-End Automation in Flagsmith Cloud:
+    1. Creates Multivariate Feature Flag in Features tab
+    2. Creates Occurrence Metric in Metrics tab
+    3. Creates Experiment in Experiments tab (50/50 Rollout)
+    4. Starts the Experiment so it immediately shows up as RUNNING!
+    """
+    admin_token = os.getenv("FLAGSMITH_ADMIN_TOKEN", "").strip()
+    if not admin_token:
+        print("[Flagsmith Cloud] No FLAGSMITH_ADMIN_TOKEN, skipping automated Cloud experiment creation.")
+        return False
+
+    headers = {
+        "Authorization": f"Token {admin_token}",
+        "Content-Type": "application/json",
+    }
+
+    try:
+        with httpx.Client(timeout=15.0) as http_client:
+            # 1. Create or fetch Feature Flag
+            feature_id = None
+            opt_id = None
+
+            # Check if feature already exists
+            feat_list_resp = http_client.get(
+                f"https://api.flagsmith.com/api/v1/projects/{PROJECT_ID}/features/",
+                headers=headers,
+            )
+            if feat_list_resp.status_code == 200:
+                for f in feat_list_resp.json().get("results", []):
+                    if f["name"] == feature_name:
+                        feature_id = f["id"]
+                        if f.get("multivariate_options"):
+                            opt_id = f["multivariate_options"][0]["id"]
+                        break
+
+            if not feature_id:
+                feat_payload = {
+                    "name": feature_name,
+                    "type": "MULTIVARIATE",
+                    "default_enabled": True,
+                    "initial_value": option_a,
+                    "description": f"PartnerSplit experiment: {option_a} vs {option_b} (50/50)",
+                    "is_server_key_only": True,
+                    "multivariate_options": [
+                        {
+                            "type": "unicode",
+                            "string_value": option_b,
+                            "default_percentage_allocation": 50,
+                        }
+                    ],
+                }
+                feat_resp = http_client.post(
+                    f"https://api.flagsmith.com/api/v1/projects/{PROJECT_ID}/features/",
+                    headers=headers,
+                    json=feat_payload,
+                )
+                if feat_resp.status_code in (200, 201):
+                    f_data = feat_resp.json()
+                    feature_id = f_data["id"]
+                    opt_id = f_data["multivariate_options"][0]["id"]
+                    print(f"[Flagsmith Cloud] Created Feature '{feature_name}' (ID: {feature_id})")
+                else:
+                    print(f"[Flagsmith Cloud] Feature create note: {feat_resp.text}")
+
+            if not feature_id or not opt_id:
+                return False
+
+            # 2. Create Occurrence Metric in Metrics tab
+            metric_id = None
+            metric_payload = {
+                "name": f"{experiment_name} Activation Rate",
+                "description": f"Tracks {milestone_name} activations for partner-referred visitors.",
+                "aggregation": "occurrence",
+                "direction": "up",
+                "definition": {
+                    "event": milestone_name,
+                    "version": 1,
+                },
+            }
+            metric_resp = http_client.post(
+                f"https://api.flagsmith.com/api/v1/environments/{ENV_API_KEY}/experiment-metrics/",
+                headers=headers,
+                json=metric_payload,
+            )
+            if metric_resp.status_code in (200, 201):
+                metric_id = metric_resp.json()["id"]
+                print(f"[Flagsmith Cloud] Created Metric '{metric_payload['name']}' (ID: {metric_id})")
+
+            # 3. Create Experiment Entity in Experiments tab
+            exp_payload = {
+                "feature": feature_id,
+                "name": experiment_name,
+                "hypothesis": hypothesis,
+                "experiment_rollout": {
+                    "enabled": True,
+                    "rollout_percentage": 100,
+                    "feature_state_value": {
+                        "type": "string",
+                        "value": option_a,
+                    },
+                    "multivariate_feature_state_values": [
+                        {
+                            "multivariate_feature_option": opt_id,
+                            "percentage_allocation": 50,
+                        }
+                    ],
+                },
+            }
+            if metric_id:
+                exp_payload["metrics"] = [
+                    {
+                        "metric": metric_id,
+                        "expected_direction": "increase",
+                    }
+                ]
+
+            exp_resp = http_client.post(
+                f"https://api.flagsmith.com/api/v1/environments/{ENV_API_KEY}/experiments/",
+                headers=headers,
+                json=exp_payload,
+            )
+
+            if exp_resp.status_code in (200, 201):
+                exp_data = exp_resp.json()
+                exp_id = exp_data["id"]
+                print(f"[Flagsmith Cloud] Created Experiment '{experiment_name}' (ID: {exp_id})")
+
+                # 4. Start the Experiment to transition status from 'created' to 'running'
+                start_resp = http_client.post(
+                    f"https://api.flagsmith.com/api/v1/environments/{ENV_API_KEY}/experiments/{exp_id}/start/",
+                    headers=headers,
+                )
+                if start_resp.status_code == 200:
+                    print(f"[Flagsmith Cloud] Experiment ID {exp_id} is now RUNNING in Flagsmith Cloud!")
+                return True
+            else:
+                print(f"[Flagsmith Cloud] Experiment creation note: {exp_resp.status_code} - {exp_resp.text}")
+                return False
+
+    except Exception as e:
+        print(f"[Flagsmith Cloud] Error in automated experiment creation: {e}")
+        return False
+
+
+def get_onboarding_variant(
+    visitor_id: str,
+    partner_slug: str,
+    channel: str,
+    campaign: Optional[dict] = None,
+) -> str:
+    """
+    Evaluate the Flagsmith experiment flag for an identified visitor.
+    Supports both the demo InvoiceFlow app and custom founder campaigns.
     When `enable_events=True`, Flagsmith automatically records the exposure event.
     """
     client = get_flagsmith_client()
+    default_a = campaign["option_a_name"] if campaign else DEFAULT_VARIANT
+    default_b = campaign["option_b_name"] if campaign else "guided_wizard"
+
     if client is None:
-        return DEFAULT_VARIANT
+        # Fallback deterministic pseudo-random 50/50 split if offline
+        return default_a if (hash(visitor_id) % 2 == 0) else default_b
 
     traits = {
         "partner_slug": partner_slug,
         "partner_channel": channel,
     }
+    if campaign and campaign.get("slug"):
+        traits["campaign_slug"] = campaign["slug"]
+
+    flag_to_check = campaign.get("flag_key") if campaign else DEFAULT_FLAG_KEY
+    if not flag_to_check:
+        flag_to_check = DEFAULT_FLAG_KEY
 
     try:
-        # Use get_experiment_flag if available in SDK v6.3+, fallback to get_identity_flags
         if hasattr(client, "get_experiment_flag"):
             flag = client.get_experiment_flag(
-                feature_name=FLAG_KEY,
+                feature_name=flag_to_check,
                 identifier=visitor_id,
                 traits=traits,
             )
+            # If the custom flag isn't active, fallback to onboarding_flow
+            if (not flag or not flag.enabled) and flag_to_check != DEFAULT_FLAG_KEY:
+                flag = client.get_experiment_flag(
+                    feature_name=DEFAULT_FLAG_KEY,
+                    identifier=visitor_id,
+                    traits=traits,
+                )
             value = flag.value if flag and flag.enabled else DEFAULT_VARIANT
         else:
             flags = client.get_identity_flags(identifier=visitor_id, traits=traits)
-            value = flags.get_feature_value(FLAG_KEY) or DEFAULT_VARIANT
+            value = flags.get_feature_value(flag_to_check)
+            if not value and flag_to_check != DEFAULT_FLAG_KEY:
+                value = flags.get_feature_value(DEFAULT_FLAG_KEY)
 
-        if value in ("self_serve", "guided_wizard"):
-            return str(value)
-        return DEFAULT_VARIANT
+        # If Flagsmith's 50/50 engine assigns treatment -> map to Option B
+        if str(value).lower() in ("guided_wizard", "variant_b", default_b.lower()):
+            return default_b
+        return default_a
     except Exception as exc:
         print(f"[Flagsmith] Error evaluating flag for {visitor_id}: {exc}")
-        return DEFAULT_VARIANT
+        return default_a
 
 
-def track_first_invoice(visitor_id: str) -> bool:
-    """Send the `first_invoice_created` conversion event to Flagsmith."""
+def track_milestone(visitor_id: str, milestone_event: str, flush: bool = True) -> bool:
+    """Send any custom milestone conversion event to Flagsmith."""
     client = get_flagsmith_client()
     if client is None:
         return False
 
     try:
         if hasattr(client, "track_event"):
+            # 1. Fire the specific campaign milestone event
             client.track_event(
-                event=CONVERSION_EVENT,
+                event=milestone_event,
                 identifier=visitor_id,
             )
-            if hasattr(client, "flush_events"):
+            # 2. Flush to Flagsmith immediately if requested
+            if flush and hasattr(client, "flush_events"):
                 client.flush_events()
             return True
         return False
     except Exception as exc:
-        print(f"[Flagsmith] Error tracking event for {visitor_id}: {exc}")
+        print(f"[Flagsmith] Error tracking event '{milestone_event}' for {visitor_id}: {exc}")
         return False
+
+
+def flush_all_events() -> None:
+    """Flush all queued events to Flagsmith Cloud in one batch network call."""
+    client = get_flagsmith_client()
+    if client and hasattr(client, "flush_events"):
+        try:
+            client.flush_events()
+        except Exception as e:
+            print(f"[Flagsmith] Error flushing events: {e}")
+
+
+def track_first_invoice(visitor_id: str) -> bool:
+    """Convenience wrapper for the demo InvoiceFlow milestone."""
+    return track_milestone(visitor_id, DEFAULT_CONVERSION_EVENT)
+

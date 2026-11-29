@@ -12,23 +12,50 @@ def get_connection() -> sqlite3.Connection:
 
 
 def init_db() -> None:
-    """Create tables and seed default demo partners if empty."""
+    """Create tables and seed default demo partners & campaign if empty."""
     conn = get_connection()
     cur = conn.cursor()
 
+    # 1. Campaigns table
     cur.execute(
         """
-        CREATE TABLE IF NOT EXISTS partners (
+        CREATE TABLE IF NOT EXISTS campaigns (
             slug TEXT PRIMARY KEY,
             name TEXT NOT NULL,
-            channel TEXT NOT NULL,
-            clicks INTEGER NOT NULL DEFAULT 0,
-            activations INTEGER NOT NULL DEFAULT 0,
+            milestone_name TEXT NOT NULL,
+            option_a_name TEXT NOT NULL,
+            option_a_url TEXT DEFAULT '',
+            option_b_name TEXT NOT NULL,
+            option_b_url TEXT DEFAULT '',
+            flag_key TEXT NOT NULL,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )
         """
     )
 
+    # 2. Partners table
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS partners (
+            slug TEXT NOT NULL,
+            name TEXT NOT NULL,
+            channel TEXT NOT NULL,
+            clicks INTEGER NOT NULL DEFAULT 0,
+            activations INTEGER NOT NULL DEFAULT 0,
+            campaign_slug TEXT NOT NULL DEFAULT 'invoiceflow',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (slug, campaign_slug)
+        )
+        """
+    )
+
+    # Ensure campaign_slug exists in existing partners table if upgraded
+    cur.execute("PRAGMA table_info(partners)")
+    partner_cols = [r[1] for r in cur.fetchall()]
+    if "campaign_slug" not in partner_cols:
+        cur.execute("ALTER TABLE partners ADD COLUMN campaign_slug TEXT NOT NULL DEFAULT 'invoiceflow'")
+
+    # 3. Visitors table
     cur.execute(
         """
         CREATE TABLE IF NOT EXISTS visitors (
@@ -36,21 +63,47 @@ def init_db() -> None:
             partner_slug TEXT NOT NULL,
             variant TEXT NOT NULL,
             activated INTEGER NOT NULL DEFAULT 0,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (partner_slug) REFERENCES partners(slug)
+            campaign_slug TEXT NOT NULL DEFAULT 'invoiceflow',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )
         """
     )
 
-    cur.execute("SELECT COUNT(*) FROM partners")
+    cur.execute("PRAGMA table_info(visitors)")
+    visitor_cols = [r[1] for r in cur.fetchall()]
+    if "campaign_slug" not in visitor_cols:
+        cur.execute("ALTER TABLE visitors ADD COLUMN campaign_slug TEXT NOT NULL DEFAULT 'invoiceflow'")
+
+    # Seed default InvoiceFlow Demo campaign
+    cur.execute("SELECT COUNT(*) FROM campaigns WHERE slug = 'invoiceflow'")
+    if cur.fetchone()[0] == 0:
+        cur.execute(
+            """
+            INSERT INTO campaigns (slug, name, milestone_name, option_a_name, option_a_url, option_b_name, option_b_url, flag_key)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "invoiceflow",
+                "InvoiceFlow (Demo Billing App)",
+                "first_invoice_created",
+                "self_serve",
+                "/invoice-app",
+                "guided_wizard",
+                "/invoice-app",
+                "onboarding_flow",
+            ),
+        )
+
+    # Seed default demo partners if empty for invoiceflow
+    cur.execute("SELECT COUNT(*) FROM partners WHERE campaign_slug = 'invoiceflow'")
     if cur.fetchone()[0] == 0:
         seed_partners = [
-            ("accountant-raj", "Raj & Co. Accountants", "accountant"),
-            ("ca-priya", "Priya Tax Advisory", "accountant"),
-            ("growth-agency", "ScaleUp Agency", "agency"),
+            ("accountant-raj", "Raj & Co. Accountants", "accountant", "invoiceflow"),
+            ("ca-priya", "Priya Tax Advisory", "accountant", "invoiceflow"),
+            ("growth-agency", "ScaleUp Agency", "agency", "invoiceflow"),
         ]
         cur.executemany(
-            "INSERT INTO partners (slug, name, channel) VALUES (?, ?, ?)",
+            "INSERT OR IGNORE INTO partners (slug, name, channel, campaign_slug) VALUES (?, ?, ?, ?)",
             seed_partners,
         )
 
@@ -58,31 +111,101 @@ def init_db() -> None:
     conn.close()
 
 
-def list_partners() -> list[dict]:
+def list_campaigns() -> list[dict]:
+    conn = get_connection()
+    rows = conn.execute("SELECT * FROM campaigns ORDER BY created_at ASC").fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def get_campaign(slug: str) -> Optional[dict]:
+    conn = get_connection()
+    row = conn.execute("SELECT * FROM campaigns WHERE slug = ?", (slug,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def create_campaign(
+    slug: str,
+    name: str,
+    milestone_name: str,
+    option_a_name: str,
+    option_b_name: str,
+    option_a_url: str = "",
+    option_b_url: str = "",
+    flag_key: str = "",
+) -> bool:
+    conn = get_connection()
+    try:
+        effective_flag = flag_key.strip() if flag_key.strip() else f"exp_{slug}"
+        conn.execute(
+            """
+            INSERT INTO campaigns (slug, name, milestone_name, option_a_name, option_a_url, option_b_name, option_b_url, flag_key)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                slug,
+                name,
+                milestone_name,
+                option_a_name,
+                option_a_url.strip(),
+                option_b_name,
+                option_b_url.strip(),
+                effective_flag,
+            ),
+        )
+
+        # Automatically seed a sample default partner for this new campaign
+        sample_partners = [
+            (f"affiliate-pro", "Growth Affiliate", "agency", slug),
+            (f"founder-community", "Community Partner", "community", slug),
+        ]
+        conn.executemany(
+            "INSERT OR IGNORE INTO partners (slug, name, channel, campaign_slug) VALUES (?, ?, ?, ?)",
+            sample_partners,
+        )
+
+        conn.commit()
+        return True
+    except sqlite3.IntegrityError:
+        return False
+    finally:
+        conn.close()
+
+
+def list_partners(campaign_slug: str = "invoiceflow") -> list[dict]:
     conn = get_connection()
     rows = conn.execute(
-        "SELECT slug, name, channel, clicks, activations, created_at FROM partners ORDER BY created_at DESC"
+        "SELECT slug, name, channel, clicks, activations, created_at, campaign_slug FROM partners WHERE campaign_slug = ? ORDER BY created_at DESC",
+        (campaign_slug,),
     ).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
 
-def get_partner(slug: str) -> Optional[dict]:
+def get_partner(slug: str, campaign_slug: Optional[str] = None) -> Optional[dict]:
     conn = get_connection()
-    row = conn.execute(
-        "SELECT slug, name, channel, clicks, activations FROM partners WHERE slug = ?",
-        (slug,),
-    ).fetchone()
+    if campaign_slug:
+        row = conn.execute(
+            "SELECT slug, name, channel, clicks, activations, campaign_slug FROM partners WHERE slug = ? AND campaign_slug = ?",
+            (slug, campaign_slug),
+        ).fetchone()
+    else:
+        # Fallback to any partner matching slug
+        row = conn.execute(
+            "SELECT slug, name, channel, clicks, activations, campaign_slug FROM partners WHERE slug = ? ORDER BY created_at DESC",
+            (slug,),
+        ).fetchone()
     conn.close()
     return dict(row) if row else None
 
 
-def create_partner(slug: str, name: str, channel: str) -> bool:
+def create_partner(slug: str, name: str, channel: str, campaign_slug: str = "invoiceflow") -> bool:
     conn = get_connection()
     try:
         conn.execute(
-            "INSERT INTO partners (slug, name, channel) VALUES (?, ?, ?)",
-            (slug, name, channel),
+            "INSERT INTO partners (slug, name, channel, campaign_slug) VALUES (?, ?, ?, ?)",
+            (slug, name, channel, campaign_slug),
         )
         conn.commit()
         return True
@@ -92,7 +215,7 @@ def create_partner(slug: str, name: str, channel: str) -> bool:
         conn.close()
 
 
-def record_visit(visitor_id: str, partner_slug: str, variant: str) -> None:
+def record_visit(visitor_id: str, partner_slug: str, variant: str, campaign_slug: str = "invoiceflow") -> None:
     """Record a unique visitor and increment partner click count."""
     conn = get_connection()
     existing = conn.execute(
@@ -102,12 +225,12 @@ def record_visit(visitor_id: str, partner_slug: str, variant: str) -> None:
 
     if not existing:
         conn.execute(
-            "INSERT INTO visitors (visitor_id, partner_slug, variant, activated) VALUES (?, ?, ?, 0)",
-            (visitor_id, partner_slug, variant),
+            "INSERT INTO visitors (visitor_id, partner_slug, variant, activated, campaign_slug) VALUES (?, ?, ?, 0, ?)",
+            (visitor_id, partner_slug, variant, campaign_slug),
         )
         conn.execute(
-            "UPDATE partners SET clicks = clicks + 1 WHERE slug = ?",
-            (partner_slug,),
+            "UPDATE partners SET clicks = clicks + 1 WHERE slug = ? AND campaign_slug = ?",
+            (partner_slug, campaign_slug),
         )
         conn.commit()
     conn.close()
@@ -116,7 +239,7 @@ def record_visit(visitor_id: str, partner_slug: str, variant: str) -> None:
 def get_visitor(visitor_id: str) -> Optional[dict]:
     conn = get_connection()
     row = conn.execute(
-        "SELECT visitor_id, partner_slug, variant, activated FROM visitors WHERE visitor_id = ?",
+        "SELECT visitor_id, partner_slug, variant, activated, campaign_slug FROM visitors WHERE visitor_id = ?",
         (visitor_id,),
     ).fetchone()
     conn.close()
@@ -127,7 +250,7 @@ def mark_visitor_activated(visitor_id: str) -> bool:
     """Deduplicate activation per visitor and increment partner activation count."""
     conn = get_connection()
     row = conn.execute(
-        "SELECT partner_slug, activated FROM visitors WHERE visitor_id = ?",
+        "SELECT partner_slug, activated, campaign_slug FROM visitors WHERE visitor_id = ?",
         (visitor_id,),
     ).fetchone()
 
@@ -135,11 +258,86 @@ def mark_visitor_activated(visitor_id: str) -> bool:
         conn.close()
         return False
 
+    campaign_slug = row["campaign_slug"] if "campaign_slug" in row.keys() else "invoiceflow"
     conn.execute("UPDATE visitors SET activated = 1 WHERE visitor_id = ?", (visitor_id,))
     conn.execute(
-        "UPDATE partners SET activations = activations + 1 WHERE slug = ?",
-        (row["partner_slug"],),
+        "UPDATE partners SET activations = activations + 1 WHERE slug = ? AND campaign_slug = ?",
+        (row["partner_slug"], campaign_slug),
     )
     conn.commit()
     conn.close()
     return True
+
+
+def record_bulk_simulation(campaign_slug: str, records: list[dict]) -> None:
+    """Efficiently insert N visitors and update partner counts in a single atomic SQLite transaction."""
+    conn = get_connection()
+    cur = conn.cursor()
+
+    partner_clicks = {}
+    partner_activations = {}
+    visitor_rows = []
+
+    for r in records:
+        visitor_rows.append((
+            r["visitor_id"],
+            r["partner_slug"],
+            r["variant"],
+            r["activated"],
+            campaign_slug,
+        ))
+        p = r["partner_slug"]
+        partner_clicks[p] = partner_clicks.get(p, 0) + 1
+        if r["activated"]:
+            partner_activations[p] = partner_activations.get(p, 0) + 1
+
+    cur.executemany(
+        """
+        INSERT INTO visitors (visitor_id, partner_slug, variant, activated, campaign_slug)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        visitor_rows,
+    )
+
+    for p, clicks in partner_clicks.items():
+        acts = partner_activations.get(p, 0)
+        cur.execute(
+            """
+            UPDATE partners 
+            SET clicks = clicks + ?, activations = activations + ? 
+            WHERE slug = ? AND campaign_slug = ?
+            """,
+            (clicks, acts, p, campaign_slug),
+        )
+
+    conn.commit()
+    conn.close()
+
+
+def get_campaign_stats(campaign_slug: str = "invoiceflow") -> dict:
+    """Aggregate exposures, activations, and variant performance for a campaign."""
+    conn = get_connection()
+    visitors = conn.execute(
+        "SELECT variant, activated FROM visitors WHERE campaign_slug = ?",
+        (campaign_slug,),
+    ).fetchall()
+    conn.close()
+
+    total_visitors = len(visitors)
+    total_activations = sum(1 for v in visitors if v["activated"] == 1)
+
+    variant_stats = {}
+    for v in visitors:
+        var = v["variant"]
+        if var not in variant_stats:
+            variant_stats[var] = {"exposures": 0, "activations": 0}
+        variant_stats[var]["exposures"] += 1
+        if v["activated"] == 1:
+            variant_stats[var]["activations"] += 1
+
+    return {
+        "total_visitors": total_visitors,
+        "total_activations": total_activations,
+        "variant_stats": variant_stats,
+    }
+
