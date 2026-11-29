@@ -5,13 +5,14 @@
 <h3 align="center">Partner-Led Onboarding Experimentation Powered by Flagsmith</h3>
 
 <p align="center">
-  <em>Stop guessing which partner onboarding works. Measure real product activation with Flagsmith.</em>
+  <em>Stop guessing which partner onboarding works. Measure real product activation for Startups, SMEs & Small Businesses with Flagsmith.</em>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10+-3776ab?logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/FastAPI-0.115.6-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
   <img src="https://img.shields.io/badge/Flagsmith_SDK-6.7.0-6633ff?logo=data:image/svg+xml;base64,&logoColor=white" alt="Flagsmith" />
+  <img src="https://img.shields.io/badge/Target-Startups_&_SMEs-blueviolet" alt="Startups & SMEs" />
   <img src="https://img.shields.io/badge/Render-Live_App-46E3B7?logo=render&logoColor=black" alt="Render" />
   <img src="https://img.shields.io/badge/YouTube-Demo_Video-FF0000?logo=youtube&logoColor=white" alt="YouTube" />
   <img src="https://img.shields.io/badge/Track-01_Test_Something_Real-ff6b35" alt="Track 01" />
@@ -42,7 +43,7 @@
 - [Live Links & Demo](#-live-links--demo)
 - [The Problem](#the-problem)
 - [How Flagsmith Powers PartnerSplit](#how-flagsmith-powers-partnersplit)
-- [Multi-Tenant Founder Experimentation (Automated Flagsmith Provisioning)](#multi-tenant-founder-experimentation-automated-flagsmith-provisioning)
+- [Multi-Tenant Experimentation for Startups & SMEs (Automated Flagsmith Provisioning)](#multi-tenant-experimentation-for-startups--smes-automated-flagsmith-provisioning)
 - [Architecture](#architecture)
 - [Tech Stack](#tech-stack)
 - [Flagsmith Setup Guide](#flagsmith-setup-guide)
@@ -62,9 +63,9 @@
 
 ## The Problem
 
-Early-stage startups and student builders often acquire users through third-party distribution partners (accountants, tax consultants, agencies, or campus communities) instead of paid ads.
+Early-stage startups, SMEs (Small and Medium Enterprises), and local business builders often acquire customers through third-party distribution partners (accountants, fitness trainers, beauty creators, agencies, or campus communities) instead of burning cash on paid ads.
 
-Traditional referral tools (such as **Rewardful**, **FirstPromoter**, **PartnerStack**, and **Tolt**) stop at **clicks and basic signups**. They do not tell a founder why most referred visitors leave before reaching actual product value — whether the referral channel itself is weak, or the product's onboarding experience is mismatched for that audience.
+Traditional referral tools (such as **Rewardful**, **FirstPromoter**, **PartnerStack**, and **Tolt**) stop at **clicks and basic signups**. They fail small businesses because they do not tell an SME founder why most referred visitors leave before reaching actual product value — whether the referral channel itself is weak, or the product's onboarding experience is mismatched for that audience.
 
 **PartnerSplit** solves this by connecting **partner referral attribution** directly to **Flagsmith Experimentation**:
 
@@ -88,11 +89,15 @@ Flagsmith is the core experimentation and rollout mechanism — removing Flagsmi
 
 ---
 
-## Multi-Tenant Founder Experimentation (Automated Flagsmith Provisioning)
+## Multi-Tenant Experimentation for Startups & SMEs (Automated Flagsmith Provisioning)
 
-While PartnerSplit includes a built-in demo billing product (**InvoiceFlow**), real-world startup founders and small business owners need to run experiments on **their own apps and conversion funnels**.
+> [!IMPORTANT]
+> **Built for Startups, SMEs & Independent Small Businesses:**  
+> Enterprise experimentation platforms are often too complex, rigid, and expensive for small business owners. PartnerSplit democratizes Bayesian experimentation by letting any SME founder (from boutique D2C skincare brands to local fitness studios and niche B2B SaaS) create, run, and evaluate 50/50 onboarding experiments with zero coding required.
 
-PartnerSplit makes this seamless: **any founder can define their custom key milestone and two onboarding variants directly from the PartnerSplit dashboard, and our backend automatically provisions the feature flag, metric, and experiment directly into Flagsmith Cloud via the Flagsmith REST API**.
+While PartnerSplit includes a built-in demo billing product (**InvoiceFlow**), real-world startup founders, SMEs, and small business owners need to run experiments on **their own apps and conversion funnels**.
+
+PartnerSplit makes this seamless: **any founder or small business can define their custom key milestone and two onboarding variants directly from the PartnerSplit dashboard, and our backend automatically provisions the feature flag, metric, and experiment directly into Flagsmith Cloud via the Flagsmith REST API**.
 
 <p align="center">
   <img src="screenshots/launch-experiment-modal.png" alt="Launch New Flagsmith Experiment Modal" width="620" />
