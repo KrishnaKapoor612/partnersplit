@@ -30,6 +30,10 @@
   - **Founder Dashboard:** [https://partnersplit.onrender.com/dashboard](https://partnersplit.onrender.com/dashboard)
   - **Sample Referral Gateway:** [https://partnersplit.onrender.com/r/accountant-raj](https://partnersplit.onrender.com/r/accountant-raj)
 - 🎬 **YouTube Demo Video:** [https://youtu.be/OmwI84h276U](https://youtu.be/OmwI84h276U)
+- 🏳️ **Flagsmith Cloud Project Reference:**
+  - **Organization:** `krishna's Org`
+  - **Project ID:** `53934` (Environment: `Development`)
+  - *Direct project access or guest invitation is available for hackathon evaluators on request at `krishnakapoor1469@gmail.com`.*
 
 ---
 
