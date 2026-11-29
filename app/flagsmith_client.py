@@ -430,10 +430,10 @@ def get_flagsmith_live_experiment_results(
 
             # Map technical Flagsmith variant keys (e.g. 'Variant_1' or 'control') to human names
             mv_map = {}
-            for opt in target_exp.get("feature", {}).get("multivariate_options", []):
-                key = opt.get("key")
+            for i, opt in enumerate(target_exp.get("feature", {}).get("multivariate_options", []), 1):
+                key = opt.get("key") or f"Variant_{i}"
                 sval = opt.get("string_value")
-                if key and sval:
+                if sval:
                     mv_map[key] = sval
             init_val = target_exp.get("feature", {}).get("initial_value") or "Control"
             mv_map["control"] = init_val
