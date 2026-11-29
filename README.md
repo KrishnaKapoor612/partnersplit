@@ -333,11 +333,14 @@ Inside the Founder Dashboard, click the **"Simulate 2,000 Visitors"** button.
 3. If converted, posts to `POST /api/complete-invoice` → fires `first_invoice_created` to Flagsmith.
 
 ```powershell
-# Simulate 100 visitors
-python simulate_traffic.py --count 100
+# Simulate traffic for default B2B InvoiceFlow demo
+python simulate_traffic.py --campaign invoiceflow --count 100
 
-# Or simulate 2,000 visitors
-python simulate_traffic.py --count 2000
+# Simulate traffic for FitTrack Pro (Fitness SaaS)
+python simulate_traffic.py --campaign fittrack --count 100
+
+# Simulate traffic for GlowSkin Beauty (D2C Skincare)
+python simulate_traffic.py --campaign glowbeauty --count 100
 ```
 
 **Terminal output from a 100-visitor simulation run:**
