@@ -114,21 +114,34 @@
             </div>
         </div>
 
-        <!-- Campaign Switcher Pills -->
-        <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-6 border-b border-white/5">
-            <span class="text-xs uppercase font-bold tracking-wider text-slate-500 mr-2">Campaign:</span>
-            {% for c in campaigns %}
-            <a href="/dashboard?campaign={{ c.slug }}" class="ps-badge text-xs px-3.5 py-1.5 transition flex items-center gap-1.5"
-               style="{% if c.slug == active_campaign.slug %}background:rgba(168,85,247,0.2);color:var(--ps-purple-g);border:1px solid rgba(168,85,247,0.4);font-weight:700;{% else %}background:rgba(255,255,255,0.03);color:var(--ps-text-dim);border:1px solid rgba(255,255,255,0.08);{% endif %}">
-                {% if c.slug == 'invoiceflow' %}
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                {{ c.name }} <span class="opacity-60 text-[0.65rem]">(Demo)</span>
-                {% else %}
-                <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
-                {{ c.name }}
-                {% endif %}
-            </a>
-            {% endfor %}
+        <!-- Campaign & Feature Flag Switcher -->
+        <div class="mb-8 p-4 rounded-2xl border border-purple-500/20 bg-slate-900/60 backdrop-blur-md">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Active Campaign & Flagsmith Feature Flag</span>
+                </div>
+                <span class="text-[0.7rem] text-slate-400">
+                    Click any experiment below to view its live A/B data, partners & referral links
+                </span>
+            </div>
+            <div class="flex items-center gap-2.5 overflow-x-auto pb-1">
+                {% for c in campaigns %}
+                <a href="/dashboard?campaign={{ c.slug }}"
+                   class="px-4 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center gap-2 shrink-0 border"
+                   style="{% if c.slug == active_campaign.slug %}background: rgba(139, 92, 246, 0.25); color: #c084fc; border-color: rgba(168, 85, 247, 0.6); box-shadow: 0 0 16px rgba(168, 85, 247, 0.2); font-weight:700;{% else %}background: rgba(255, 255, 255, 0.03); color: #94a3b8; border-color: rgba(255, 255, 255, 0.08);{% endif %}">
+                    {% if c.slug == active_campaign.slug %}
+                    <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+                    {% else %}
+                    <span class="w-2 h-2 rounded-full bg-slate-600"></span>
+                    {% endif %}
+                    <span>{{ c.name }}</span>
+                    <span class="text-[0.65rem] font-mono px-2 py-0.5 rounded {% if c.slug == active_campaign.slug %}bg-purple-500/20 text-purple-300{% else %}bg-white/5 text-slate-500{% endif %}">
+                        {{ c.flag_key }}
+                    </span>
+                </a>
+                {% endfor %}
+            </div>
         </div>
 
         {% if error %}
@@ -393,6 +406,88 @@ curl -X POST https://partnersplit.onrender.com/api/v1/track \<br/>
                 </div>
             </div>
         </div>
+
+        <!-- Co-Founder Channel Intelligence: Referral Outreach Prioritization -->
+        <div class="mt-8 ps-card p-6" data-anim data-delay="360">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/5">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[0.65rem] font-bold uppercase tracking-wider bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                            Co-Founder Intelligence
+                        </span>
+                        <h2 class="text-base font-bold text-white">Referral Outreach Prioritization</h2>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">Data-driven channel analytics to decide which partner categories and referrals to scale.</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs text-slate-500 font-mono">Campaign: <strong class="text-slate-300">{{ active_campaign.name }}</strong></span>
+                </div>
+            </div>
+
+            <!-- Strategic Recommendation Alert Box -->
+            <div id="founder-recommendation-box" class="mt-5 p-4 rounded-xl border border-purple-500/20 bg-purple-950/20 text-xs">
+                <div class="flex items-start gap-3">
+                    <div class="p-2 rounded-lg bg-purple-500/10 text-purple-400 shrink-0 mt-0.5">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                    </div>
+                    <div class="space-y-1">
+                        <p class="font-bold text-sm text-purple-200" id="recommendation-title">Analyzing Partner Data...</p>
+                        <p class="text-slate-300 leading-relaxed text-xs" id="recommendation-desc">Calculating conversion efficiency across referral channels...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPI Summary Strip -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
+                <div class="p-3.5 rounded-xl border border-white/5 bg-slate-900/40">
+                    <p class="text-[0.65rem] font-bold uppercase tracking-wider text-slate-400">Highest Converting Partner</p>
+                    <p class="text-sm font-bold text-emerald-400 mt-1" id="kpi-top-partner">—</p>
+                    <p class="text-[0.65rem] text-slate-500 mt-0.5" id="kpi-top-partner-sub">Best user conversion rate</p>
+                </div>
+                <div class="p-3.5 rounded-xl border border-white/5 bg-slate-900/40">
+                    <p class="text-[0.65rem] font-bold uppercase tracking-wider text-slate-400">Dominant Activation Channel</p>
+                    <p class="text-sm font-bold text-purple-300 mt-1" id="kpi-top-channel">—</p>
+                    <p class="text-[0.65rem] text-slate-500 mt-0.5" id="kpi-top-channel-sub">Most verified product activations</p>
+                </div>
+                <div class="p-3.5 rounded-xl border border-white/5 bg-slate-900/40">
+                    <p class="text-[0.65rem] font-bold uppercase tracking-wider text-slate-400">Channel Efficiency Delta</p>
+                    <p class="text-sm font-bold text-cyan-400 mt-1" id="kpi-channel-spread">—</p>
+                    <p class="text-[0.65rem] text-slate-500 mt-0.5">Top vs baseline conversion lift</p>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                <!-- Bar Chart: Partner Activation Rate (%) -->
+                <div class="p-4 rounded-xl border border-white/5 bg-slate-900/50">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Activation Rate by Partner (%)</h3>
+                        </div>
+                        <span class="text-[0.65rem] text-slate-500">Quality vs Vanity Clicks</span>
+                    </div>
+                    <div class="relative h-64 w-full">
+                        <canvas id="partnerBarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Doughnut Chart: Verified Activations by Channel Share -->
+                <div class="p-4 rounded-xl border border-white/5 bg-slate-900/50">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2.5"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                            <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Activation Share by Channel</h3>
+                        </div>
+                        <span class="text-[0.65rem] text-slate-500">Where Customers Come From</span>
+                    </div>
+                    <div class="relative h-64 w-full flex items-center justify-center">
+                        <canvas id="channelPieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -491,6 +586,205 @@ document.addEventListener('DOMContentLoaded', function() {
             requestAnimationFrame(step);
         }, startDelay);
     });
+});
+
+// ── Co-Founder Referral Channel Intelligence & Graphs ──
+document.addEventListener('DOMContentLoaded', function() {
+    var rawPartners = {{ partners | tojson | safe }} || [];
+    if (!rawPartners.length) return;
+
+    var partnersWithData = rawPartners.map(function(p) {
+        var clicks = p.clicks || 0;
+        var acts = p.activations || 0;
+        var rate = clicks > 0 ? (acts / clicks * 100) : 0;
+        return {
+            name: p.name,
+            slug: p.slug,
+            channel: (p.channel || 'referral').replace('_', ' '),
+            clicks: clicks,
+            activations: acts,
+            rate: parseFloat(rate.toFixed(1))
+        };
+    });
+
+    var sortedByRate = partnersWithData.slice().sort(function(a, b) { return b.rate - a.rate; });
+    var topPartner = sortedByRate[0];
+    var lowestPartner = sortedByRate[sortedByRate.length - 1];
+
+    var channelMap = {};
+    partnersWithData.forEach(function(p) {
+        if (!channelMap[p.channel]) {
+            channelMap[p.channel] = { activations: 0, clicks: 0, count: 0 };
+        }
+        channelMap[p.channel].activations += p.activations;
+        channelMap[p.channel].clicks += p.clicks;
+        channelMap[p.channel].count += 1;
+    });
+
+    var channelLabels = Object.keys(channelMap);
+    var channelActivations = channelLabels.map(function(ch) { return channelMap[ch].activations; });
+    var totalChannelActs = channelActivations.reduce(function(a, b) { return a + b; }, 0);
+
+    var topChannel = channelLabels.slice().sort(function(a, b) {
+        return channelMap[b].activations - channelMap[a].activations;
+    })[0] || 'referral';
+
+    var topChannelRate = channelMap[topChannel] && channelMap[topChannel].clicks > 0
+        ? (channelMap[topChannel].activations / channelMap[topChannel].clicks * 100).toFixed(1)
+        : '0.0';
+
+    // Populate KPI Cards
+    if (topPartner && topPartner.clicks > 0) {
+        var elTopPart = document.getElementById('kpi-top-partner');
+        var elTopPartSub = document.getElementById('kpi-top-partner-sub');
+        if (elTopPart) elTopPart.textContent = topPartner.name + ' (' + topPartner.rate + '%)';
+        if (elTopPartSub) elTopPartSub.textContent = topPartner.activations + ' activations / ' + topPartner.clicks + ' clicks';
+    } else if (topPartner) {
+        var elTopPart = document.getElementById('kpi-top-partner');
+        if (elTopPart) elTopPart.textContent = topPartner.name;
+    }
+
+    if (topChannel) {
+        var channelShare = totalChannelActs > 0 ? Math.round((channelMap[topChannel].activations / totalChannelActs) * 100) : 0;
+        var elTopChan = document.getElementById('kpi-top-channel');
+        var elTopChanSub = document.getElementById('kpi-top-channel-sub');
+        if (elTopChan) elTopChan.textContent = topChannel.toUpperCase() + ' (' + channelShare + '% Share)';
+        if (elTopChanSub) elTopChanSub.textContent = channelMap[topChannel].activations + ' total activations (' + topChannelRate + '% avg rate)';
+    }
+
+    var elSpread = document.getElementById('kpi-channel-spread');
+    if (elSpread && topPartner && lowestPartner && topPartner.rate > 0) {
+        var spread = (topPartner.rate - lowestPartner.rate).toFixed(1);
+        elSpread.textContent = '+' + spread + '% Spread';
+    } else if (elSpread) {
+        elSpread.textContent = 'Awaiting simulation';
+    }
+
+    // Populate Dynamic Recommendation Banner
+    var recTitleEl = document.getElementById('recommendation-title');
+    var recDescEl = document.getElementById('recommendation-desc');
+
+    if (topPartner && topPartner.clicks > 0 && recTitleEl && recDescEl) {
+        recTitleEl.textContent = 'Strategic Recruitment Priority: Scale ' + topChannel.toUpperCase() + ' Partners (like ' + topPartner.name + ')';
+        recDescEl.textContent = topPartner.name + ' delivers the highest conversion efficiency at ' + topPartner.rate + '% activation rate. Partnering with more ' + topChannel + 's will yield significantly higher customer acquisition ROI than general vanity clicks.';
+    } else if (recTitleEl && recDescEl) {
+        recTitleEl.textContent = 'Simulate or Collect Traffic to Unlock AI Recommendations';
+        recDescEl.textContent = 'Click "Simulate 2,000 Visitors" above or share partner referral links to reveal which channel converts best.';
+    }
+
+    // Render Bar Chart: Partner Activation Rate (%)
+    var barCtx = document.getElementById('partnerBarChart');
+    if (barCtx && typeof Chart !== 'undefined') {
+        new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: sortedByRate.map(function(p) { return p.name; }),
+                datasets: [{
+                    label: 'Activation Rate (%)',
+                    data: sortedByRate.map(function(p) { return p.rate; }),
+                    backgroundColor: [
+                        'rgba(139, 92, 246, 0.85)',
+                        'rgba(6, 182, 212, 0.85)',
+                        'rgba(16, 185, 129, 0.85)',
+                        'rgba(245, 158, 11, 0.85)',
+                        'rgba(236, 72, 153, 0.85)',
+                        'rgba(59, 130, 246, 0.85)'
+                    ],
+                    borderColor: [
+                        '#8b5cf6',
+                        '#06b6d4',
+                        '#10b981',
+                        '#f59e0b',
+                        '#ec4899',
+                        '#3b82f6'
+                    ],
+                    borderWidth: 1,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                var p = sortedByRate[context.dataIndex];
+                                return ' ' + p.rate + '% (' + p.activations + ' activations / ' + p.clicks + ' clicks)';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: { size: 10 },
+                            callback: function(val) { return val + '%'; }
+                        }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: { color: '#cbd5e1', font: { size: 11, weight: '500' } }
+                    }
+                }
+            }
+        });
+    }
+
+    // Render Doughnut / Pie Chart: Channel Share
+    var pieCtx = document.getElementById('channelPieChart');
+    if (pieCtx && typeof Chart !== 'undefined') {
+        var palette = [
+            '#8b5cf6',
+            '#06b6d4',
+            '#10b981',
+            '#f59e0b',
+            '#ec4899',
+            '#3b82f6',
+            '#6366f1'
+        ];
+        new Chart(pieCtx, {
+            type: 'doughnut',
+            data: {
+                labels: channelLabels.map(function(c) { return c.toUpperCase(); }),
+                datasets: [{
+                    data: channelActivations.length && totalChannelActs > 0 ? channelActivations : [1],
+                    backgroundColor: channelActivations.length && totalChannelActs > 0 ? palette.slice(0, channelLabels.length) : ['#334155'],
+                    borderColor: '#0f172a',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#94a3b8',
+                            font: { size: 10 },
+                            padding: 12,
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                var count = context.raw;
+                                var pct = totalChannelActs > 0 ? ((count / totalChannelActs) * 100).toFixed(1) : 0;
+                                return ' ' + count + ' activations (' + pct + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
 });
 </script>
 {% endblock %}

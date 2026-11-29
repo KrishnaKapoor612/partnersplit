@@ -22,6 +22,7 @@ from app.db import (
     mark_visitor_activated,
     record_bulk_simulation,
     record_visit,
+    sync_campaigns_from_flagsmith,
 )
 from app.flagsmith_client import (
     DEFAULT_CONVERSION_EVENT,
@@ -30,6 +31,7 @@ from app.flagsmith_client import (
     flush_all_events,
     get_onboarding_variant,
     is_flagsmith_configured,
+    sync_flagsmith_cloud_features,
     track_exposure,
     track_first_invoice,
     track_milestone,
@@ -59,6 +61,14 @@ def dashboard(
     error: Optional[str] = None,
     success: Optional[str] = None,
 ) -> HTMLResponse:
+    # Auto-sync any features created directly in Flagsmith Cloud UI
+    try:
+        cloud_features = sync_flagsmith_cloud_features()
+        if cloud_features:
+            sync_campaigns_from_flagsmith(cloud_features)
+    except Exception as e:
+        print(f"[Dashboard Sync Note] {e}")
+
     campaigns = list_campaigns()
     target_campaign_slug = campaign or (campaigns[0]["slug"] if campaigns else "invoiceflow")
     active_campaign = get_campaign(target_campaign_slug) or (campaigns[0] if campaigns else None)

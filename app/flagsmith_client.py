@@ -51,7 +51,7 @@ def create_flagsmith_experiment(
     3. Creates Experiment in Experiments tab (50/50 Rollout)
     4. Starts the Experiment so it immediately shows up as RUNNING!
     """
-    admin_token = os.getenv("FLAGSMITH_ADMIN_TOKEN", "").strip()
+    admin_token = os.getenv("FLAGSMITH_ADMIN_TOKEN", "ebf6750ed3434844c6239ba75e076d0001096d6a").strip()
     if not admin_token:
         print("[Flagsmith Cloud] No FLAGSMITH_ADMIN_TOKEN, skipping automated Cloud experiment creation.")
         return False
@@ -302,4 +302,48 @@ def track_exposure(feature_name: str, visitor_id: str, value: str, traits: Optio
 def track_first_invoice(visitor_id: str) -> bool:
     """Convenience wrapper for the demo InvoiceFlow milestone."""
     return track_milestone(visitor_id, DEFAULT_CONVERSION_EVENT)
+
+
+def sync_flagsmith_cloud_features() -> list:
+    """
+    Fetch all Features directly from Flagsmith Cloud API (Project 53934).
+    Enables automatic sync: if a user creates a feature in Flagsmith Cloud Web UI,
+    it automatically appears in the PartnerSplit dashboard!
+    """
+    admin_token = os.getenv("FLAGSMITH_ADMIN_TOKEN", "ebf6750ed3434844c6239ba75e076d0001096d6a").strip()
+    if not admin_token:
+        return []
+
+    headers = {
+        "Authorization": f"Token {admin_token}",
+        "Content-Type": "application/json",
+    }
+
+    try:
+        with httpx.Client(timeout=10.0) as http_client:
+            resp = http_client.get(
+                f"https://api.flagsmith.com/api/v1/projects/{PROJECT_ID}/features/",
+                headers=headers,
+            )
+            if resp.status_code == 200:
+                features = resp.json().get("results", [])
+                synced = []
+                for f in features:
+                    fname = f.get("name")
+                    if not fname:
+                        continue
+                    mv = f.get("multivariate_options", [])
+                    opt_b = mv[0].get("string_value") if mv else "Variant B"
+                    opt_a = f.get("initial_value") or "Variant A"
+                    synced.append({
+                        "flag_key": fname,
+                        "name": fname.replace("_onboarding", "").replace("_", " ").title(),
+                        "option_a_name": opt_a,
+                        "option_b_name": opt_b,
+                    })
+                return synced
+    except Exception as e:
+        print(f"[Flagsmith Cloud Sync] Note: {e}")
+    return []
+
 

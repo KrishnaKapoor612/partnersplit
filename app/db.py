@@ -377,3 +377,44 @@ def get_campaign_stats(campaign_slug: str = "invoiceflow") -> dict:
         "variant_stats": variant_stats,
     }
 
+
+def sync_campaigns_from_flagsmith(features: list) -> None:
+    """Sync any new features created in Flagsmith Cloud directly into SQLite campaigns."""
+    if not features:
+        return
+    conn = get_connection()
+    cur = conn.cursor()
+    existing_flags = {r[0] for r in cur.execute("SELECT flag_key FROM campaigns").fetchall()}
+
+    for f in features:
+        flag_key = f.get("flag_key")
+        if not flag_key or flag_key in existing_flags:
+            continue
+        slug = re.sub(r"[^a-z0-9-]", "-", flag_key.replace("_onboarding", "").lower()).strip("-")
+        name = f.get("name") or slug.title()
+        opt_a = f.get("option_a_name") or "Option 1 (Control)"
+        opt_b = f.get("option_b_name") or "Option 2 (Treatment)"
+
+        cur.execute(
+            """
+            INSERT OR IGNORE INTO campaigns (slug, name, milestone_name, option_a_name, option_a_url, option_b_name, option_b_url, flag_key)
+            VALUES (?, ?, ?, ?, '', ?, '', ?)
+            """,
+            (slug, name, f"{slug}_activation", opt_a, opt_b, flag_key),
+        )
+        cur.execute(
+            """
+            INSERT OR IGNORE INTO partners (slug, name, channel, clicks, activations, campaign_slug)
+            VALUES (?, ?, ?, 0, 0, ?), (?, ?, ?, 0, 0, ?)
+            """,
+            (
+                f"{slug}-affiliate-1", "Lead Affiliate Partner", "affiliate", slug,
+                f"{slug}-creator-1", "Featured Creator", "creator", slug,
+            ),
+        )
+        print(f"[PartnerSplit DB] Auto-synced new Flagsmith Cloud feature: '{flag_key}' as campaign '{slug}'")
+
+    conn.commit()
+    conn.close()
+
+
