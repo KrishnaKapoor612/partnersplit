@@ -74,38 +74,74 @@ def init_db() -> None:
     if "campaign_slug" not in visitor_cols:
         cur.execute("ALTER TABLE visitors ADD COLUMN campaign_slug TEXT NOT NULL DEFAULT 'invoiceflow'")
 
-    # Seed default InvoiceFlow Demo campaign
-    cur.execute("SELECT COUNT(*) FROM campaigns WHERE slug = 'invoiceflow'")
-    if cur.fetchone()[0] == 0:
+    # Clean up test campaigns if present
+    cur.execute("DELETE FROM campaigns WHERE slug IN ('gympro', 'kapoor-and-son-wood')")
+    cur.execute("DELETE FROM partners WHERE campaign_slug IN ('gympro', 'kapoor-and-son-wood')")
+    cur.execute("DELETE FROM visitors WHERE campaign_slug IN ('gympro', 'kapoor-and-son-wood')")
+
+    # Seed default campaigns
+    default_campaigns = [
+        (
+            "invoiceflow",
+            "InvoiceFlow (B2B Billing SaaS)",
+            "first_invoice_created",
+            "self_serve",
+            "/invoice-app",
+            "guided_wizard",
+            "/invoice-app",
+            "onboarding_flow",
+        ),
+        (
+            "fittrack",
+            "FitTrack Pro (Fitness SaaS)",
+            "first_workout_logged",
+            "Simple Pricing Page",
+            "/preview?campaign=fittrack&variant=Simple+Pricing+Page",
+            "Interactive Calorie Calculator",
+            "/preview?campaign=fittrack&variant=Interactive+Calorie+Calculator",
+            "fittrack_onboarding",
+        ),
+        (
+            "glowbeauty",
+            "GlowSkin Beauty (D2C Skincare)",
+            "first_order_completed",
+            "Direct Catalog & Store",
+            "/preview?campaign=glowbeauty&variant=Direct+Catalog+%26+Store",
+            "Skin Quiz & Routine Builder",
+            "/preview?campaign=glowbeauty&variant=Skin+Quiz+%26+Routine+Builder",
+            "glowbeauty_onboarding",
+        ),
+    ]
+
+    for camp in default_campaigns:
         cur.execute(
             """
-            INSERT INTO campaigns (slug, name, milestone_name, option_a_name, option_a_url, option_b_name, option_b_url, flag_key)
+            INSERT OR IGNORE INTO campaigns (slug, name, milestone_name, option_a_name, option_a_url, option_b_name, option_b_url, flag_key)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (
-                "invoiceflow",
-                "InvoiceFlow (Demo Billing App)",
-                "first_invoice_created",
-                "self_serve",
-                "/invoice-app",
-                "guided_wizard",
-                "/invoice-app",
-                "onboarding_flow",
-            ),
+            camp,
         )
 
-    # Seed default demo partners if empty for invoiceflow
-    cur.execute("SELECT COUNT(*) FROM partners WHERE campaign_slug = 'invoiceflow'")
-    if cur.fetchone()[0] == 0:
-        seed_partners = [
-            ("accountant-raj", "Raj & Co. Accountants", "accountant", "invoiceflow"),
-            ("ca-priya", "Priya Tax Advisory", "accountant", "invoiceflow"),
-            ("growth-agency", "ScaleUp Agency", "agency", "invoiceflow"),
-        ]
-        cur.executemany(
-            "INSERT OR IGNORE INTO partners (slug, name, channel, campaign_slug) VALUES (?, ?, ?, ?)",
-            seed_partners,
-        )
+    # Seed default partners per campaign
+    default_partners = [
+        # InvoiceFlow (B2B SaaS)
+        ("accountant-raj", "Raj & Co. Accountants", "accountant", "invoiceflow"),
+        ("ca-priya", "Priya Tax Advisory", "accountant", "invoiceflow"),
+        ("growth-agency", "ScaleUp Agency", "agency", "invoiceflow"),
+        # FitTrack Pro (Fitness SaaS)
+        ("iron-core-gym", "IronCore Gym Trainers", "trainer", "fittrack"),
+        ("coach-alex", "Coach Alex Fitness", "creator", "fittrack"),
+        ("city-runners", "City Runners Club", "community", "fittrack"),
+        # GlowSkin Beauty (D2C Skincare)
+        ("zoya-skincare", "Zoya Skincare Reviews", "creator", "glowbeauty"),
+        ("luxe-spa", "Luxe Salon & Spa", "salon", "glowbeauty"),
+        ("campus-beauty", "Campus Beauty Ambassadors", "community", "glowbeauty"),
+    ]
+
+    cur.executemany(
+        "INSERT OR IGNORE INTO partners (slug, name, channel, campaign_slug) VALUES (?, ?, ?, ?)",
+        default_partners,
+    )
 
     conn.commit()
     conn.close()
